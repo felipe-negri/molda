@@ -21,6 +21,7 @@ Escolha uma imagem no celular e ela vira o mostrador do relógio, com os número
 - **Cores dos indicadores.** Coloridos, neutros ou na cor da imagem, sobre fundo claro ou escuro.
 - **Coleções.** De 2 a 7 artes num só mostrador, trocando quando a tela acende ou a cada minuto. Cada arte leva os números, as cores e os indicadores dela.
 - **Sem conta e sem servidor.** O celular monta, assina e confere o mostrador, e manda direto para o relógio.
+- **Aviso de versão nova.** Ao abrir, o app pergunta ao GitHub qual é a última versão e avisa se for mais nova. Nenhuma arte ou dado seu é enviado.
 
 | Início | Recorte | Hora | Indicadores | Cores | Coleção |
 |---|---|---|---|---|---|
@@ -55,7 +56,7 @@ Ainda **não** foram conferidos: o gasto de bateria de coleções grandes e rel�
 
 Você precisa de um celular com **Android 12 ou mais novo** (64 bits) e um relógio com **Wear OS 6 ou mais novo**, já pareado com ele.
 
-1. Baixe `molda-2.3.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
+1. Baixe `molda-2.4.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
 2. Deixe celular e relógio na mesma rede Wi-Fi.
 3. No relógio, abra **Configurações → Sobre o relógio → Informações de software** e toque 5 vezes em **Versão do software**.
 4. Volte para **Configurações → Opções do desenvolvedor** e ligue a **Depuração por Wi-Fi**.
@@ -68,7 +69,7 @@ O Google Play Protect pode avisar que não conhece o app, porque ele não vem da
 
 ```sh
 adb connect IP_DO_RELOGIO:PORTA
-adb install -r molda-relogio-2.3.apk
+adb install -r molda-relogio-2.4.apk
 adb shell pm grant dev.negri.mostrador com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE
 ```
 
@@ -117,6 +118,7 @@ uv python install 3.13               # o Chaquopy usa o python3.13 do PATH
 uv run python app/molde.py           # gera o mostrador molde
 uv run pytest                        # testes do motor
 cd app && ./gradlew assembleRelease -PsoArm
+./gradlew testDebugUnitTest          # testes do app
 ```
 
 O app sai em `app/celular/build/outputs/apk/release/`, já com o do relógio dentro. Sem `-PsoArm` ele também roda no emulador, mas fica maior. Não junte `clean` e `assembleRelease` no mesmo comando: o `clean` apaga um arquivo que o Chaquopy acabou de criar.

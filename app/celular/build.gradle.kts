@@ -12,8 +12,8 @@ android {
         applicationId = "dev.negri.mostrador"
         minSdk = 31
         targetSdk = 37
-        versionCode = 5
-        versionName = "2.3"
+        versionCode = 6
+        versionName = "2.4"
         // -PsoArm deixa o APK de entrega com metade do tamanho; x86_64 é só para o emulador
         ndk { abiFilters += if (project.hasProperty("soArm")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64") }
     }
@@ -62,6 +62,7 @@ dependencies {
     implementation("com.flyfishxu:kadb:2.2.0")       // ADB por Wi-Fi: instala o app no relógio
     implementation("com.flyfishxu:kadb-mdns:2.1.4")  // acha o relógio na rede
     implementation("com.google.android.wearable.watchface.validator:validator-push-android:1.0.0-alpha09")
+    testImplementation("junit:junit:4.13.2")
 }
 
 // o Guava que o validador traz já tem essa classe

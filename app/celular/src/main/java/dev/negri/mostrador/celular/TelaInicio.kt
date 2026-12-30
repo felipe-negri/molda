@@ -55,11 +55,13 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -99,6 +101,13 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
     var procurou by remember { mutableStateOf(false) }
     var instalando by remember { mutableStateOf(false) }
     var vez by remember { mutableIntStateOf(0) }
+    var novidade by remember { mutableStateOf<Versao?>(null) }
+    val navegador = LocalUriHandler.current
+
+    LifecycleResumeEffect(Unit) {
+        val busca = escopo.launch { novidade = versaoNova(contexto) }
+        onPauseOrDispose { busca.cancel() }
+    }
 
     LaunchedEffect(instalando) {
         // depois de instalar, o relógio leva uns segundos para se anunciar
@@ -147,6 +156,22 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
                     Text("Molda", Modifier.offset(x = (-12).dp), style = MaterialTheme.typography.headlineSmall)
                 }
                 Conexao(conectado, procurou) { instalando = true }
+            }
+        }
+        novidade?.let { versao ->
+            inteira("novidade") {
+                Column(Modifier.fillMaxWidth().background(Painel, RoundedCornerShape(22.dp)).padding(16.dp),
+                    Arrangement.spacedBy(12.dp)) {
+                    Text("Saiu o Molda ${versao.numero}", style = MaterialTheme.typography.titleMedium)
+                    Text("Baixe e abra o arquivo para atualizar. Suas artes e coleções ficam.", color = Suave)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Botao("Baixar", {
+                            runCatching { navegador.openUri(versao.baixar) }
+                                .onFailure { erro = "Não achei um navegador para baixar o arquivo." }
+                        }, Modifier.weight(1f))
+                        Botao("Depois", { adiarVersao(contexto); novidade = null }, Modifier.weight(1f), secundario = true)
+                    }
+                }
             }
         }
         if (antigo) inteira("antigo") {
