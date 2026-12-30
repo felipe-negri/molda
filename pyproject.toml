@@ -1,0 +1,11 @@
+[project]
+name = "molda"
+version = "2.2"
+requires-python = ">=3.12"
+dependencies = ["pillow", "numpy", "pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]

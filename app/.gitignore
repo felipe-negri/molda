@@ -1,0 +1,6 @@
+.gradle/
+build/
+*/build/
+local.properties
+celular/src/main/assets/*.apk
+.kotlin/

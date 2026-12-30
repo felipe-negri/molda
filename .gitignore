@@ -1,0 +1,8 @@
+build/
+.venv/
+__pycache__/
+.gradle/
+.kotlin/
+local.properties
+android/app/src/main/res/
+app/celular/src/main/assets/*.apk
