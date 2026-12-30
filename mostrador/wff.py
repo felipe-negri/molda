@@ -50,12 +50,11 @@ def condicao(pai, casos, padrao):
 
 
 def _escolha(g, n, k):
-    """Máscara que só deixa ver o grupo na vez da arte k e passa a vez quando a tela acende.
-    Todas as listas têm de ser AnimatedImages: um único Images com ON_VISIBLE dá erro no relógio (visto no
-    Wear OS 7) e as outras deixam de receber o aviso. Dois quadros iguais porque um só dá divisão por zero."""
+    """Máscara que só deixa ver o grupo quando a conta de minutos à vista (mod n) é k: o relógio só passa a
+    lista adiante com o mostrador aberto e a tela acesa. Dois quadros iguais porque um só dá divisão por zero."""
     p = el(g, "PartAnimatedImage", name=f"escolha{k}", x=0, y=0, width=480, height=480, renderMode="MASK")
     el(p, "AnimationController", play="ON_NEXT_HOUR", beforePlaying="FIRST_FRAME")
-    lista = el(p, "AnimatedImages", change="ON_VISIBLE")
+    lista = el(p, "AnimatedImages", change="ON_NEXT_MINUTE")
     for i in range(n):
         seq = el(lista, "SequenceImages")
         for _ in range(2):
@@ -63,7 +62,9 @@ def _escolha(g, n, k):
 
 
 def por_arte(pai, n, troca, desenha):
-    """Uma arte de cada vez. troca: "acordar" (a próxima quando a tela acende) ou "minuto"."""
+    """Uma arte de cada vez. troca: "minuto" ou "acordar" (outra depois de um tempo sem olhar).
+    Acordar: o aviso ON_VISIBLE também vem ao voltar de um menu, e nada no formato separa os dois casos. Por
+    isso a vez é o minuto do relógio menos os minutos à vista: parada com a tela acesa, anda com ela apagada."""
     if n == 1:
         desenha(pai, 0)
     elif troca == "minuto":
@@ -71,8 +72,10 @@ def por_arte(pai, n, troca, desenha):
                  lambda no: desenha(no, 0))
     else:
         for k in range(n):
-            g = grupo(pai, f"arte{k}")
-            desenha(grupo(g, f"desenho{k}"), k)
+            g = grupo(pai, f"vistos{k}")
+            condicao(grupo(g, f"desenho{k}"),
+                     [(f"([HOUR_0_23] * 60 + [MINUTE] + {n - k}) % {n} == {a}", lambda no, a=a: desenha(no, a))
+                      for a in range(1, n)], lambda no: desenha(no, 0))
             _escolha(g, n, k)
 
 

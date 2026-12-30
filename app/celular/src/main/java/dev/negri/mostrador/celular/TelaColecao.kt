@@ -164,7 +164,7 @@ private fun Escolher(lista: List<Arte>, escolhidas: List<String>, imagens: Map<S
 private fun Quando(troca: String, mudar: (String) -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), Arrangement.spacedBy(12.dp)) {
         for ((id, simbolo, titulo, texto) in listOf(
-            listOf("acordar", "light_mode", "Ao acender a tela", "Cada vez que você levanta o pulso ou toca no relógio, aparece a próxima arte."),
+            listOf("acordar", "light_mode", "Ao acender a tela", "Se o minuto virou com a tela apagada, aparece outra arte quando ela acende. Idas rápidas ao menu não trocam."),
             listOf("minuto", "schedule", "A cada minuto", "A arte muda junto com a hora, mesmo com a tela já acesa."),
         )) {
             val escolhida = troca == id

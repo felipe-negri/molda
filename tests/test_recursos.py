@@ -126,9 +126,10 @@ def test_na_colecao_quem_nao_usa_o_indicador_de_app_o_cobre(troca, tmp_path):
     raiz = ET.parse(tmp_path / "raw" / "watchface.xml").getroot()
     cena = [e.get("name") for e in raiz.find("Scene")]
     assert cena == ["interativo", "se", "por_cima", "so_ambiente"]
-    assert [g.get("name") for g in raiz.iter("Group") if g.get("name").startswith("tampa")] == ["tampa0"]
+    copias = 1 if troca == "minuto" else 2  # um desenho de cada arte para cada conta de minutos à vista
+    assert [g.get("name") for g in raiz.iter("Group") if g.get("name").startswith("tampa")] == ["tampa0"] * copias
     nomes = [g.get("name") for g in raiz.iter("Group")]
-    assert nomes.count("ind_ba") == 2 and nomes.count("ind_se") == 1  # o nativo da primeira fica por cima da tampa
+    assert nomes.count("ind_ba") == 2 * copias and nomes.count("ind_se") == copias  # o nativo da primeira fica por cima da tampa
     tampa = Image.open(tmp_path / "drawable" / "tampa.png").getchannel("A")
     for lugar, (_, forma, geo) in ind.LUGARES.items():
         x, y = ind._polar(sum(geo) / 2) if forma == "canto" else (240, geo[0]) if forma == "faixa" else geo
@@ -187,7 +188,15 @@ def test_artes_em_rodizio_levam_cada_uma_seus_arquivos_numeros_e_cor(troca, tmp_
     vezes = [[s.find("Image").get("resource") for s in l] for l in raiz.iter("AnimatedImages")]
     c, v = "mascara_cheia", "mascara_vazia"
     assert vezes == ([] if troca == "minuto" else [[c, v, v], [v, c, v], [v, v, c]] * 2)  # tela acesa e escurecida
-    assert not list(raiz.iter("Images"))  # derruba a troca de todas
+    assert "ON_VISIBLE" not in xml  # vem também ao voltar de um menu
+    if troca == "acordar":
+        def arte(minuto, vistos):
+            g = next(g for g in raiz.iter("Group") if g.get("name") == f"vistos{vistos % 3}")
+            casos = [e.text.replace("[HOUR_0_23]", str(minuto // 60)).replace("[MINUTE]", str(minuto % 60))
+                     for e in g.find("Group/Condition/Expressions")]
+            return next((a for a, e in enumerate(casos, 1) if eval(e)), 0)
+        assert [arte(m, m - 595) for m in range(595, 605)] == [arte(595, 0)] * 10  # olhando, a arte fica
+        assert [arte(m, 0) for m in range(3)] == [0, 1, 2]  # longe dos olhos, anda
     numero = next(p for p in raiz.iter("PartImage") if p.find("Image").get("resource") == "d0_1_arte1")
     assert (numero.get("y"), numero.get("tintColor")) == (str(outra["digitos"][0][1]), "#96ebe8")
 

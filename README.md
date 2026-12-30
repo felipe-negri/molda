@@ -19,7 +19,7 @@ Escolha uma imagem no celular e ela vira o mostrador do relógio, com os número
 - **18 indicadores em 10 lugares.** Quatro cantos, duas faixas e quatro redondos. Qualquer lugar pode ser trocado ou ficar vazio.
 - **Indicadores dos apps do relógio.** Até 8 dos lugares podem receber o que os apps instalados no relógio oferecem.
 - **Cores dos indicadores.** Coloridos, neutros ou na cor da imagem, sobre fundo claro ou escuro.
-- **Coleções.** De 2 a 7 artes num só mostrador, trocando cada vez que a tela acende ou a cada minuto. Cada arte leva os números, as cores e os indicadores dela.
+- **Coleções.** De 2 a 7 artes num só mostrador, trocando quando a tela acende ou a cada minuto. Cada arte leva os números, as cores e os indicadores dela.
 - **Sem conta e sem servidor.** O celular monta, assina e confere o mostrador, e manda direto para o relógio.
 
 | Início | Recorte | Hora | Indicadores | Cores | Coleção |
@@ -46,7 +46,7 @@ Só entra aqui o que foi mesmo testado.
 | **Galaxy Watch 9** (SM-L345F), relógio real | Wear OS, API 37 | 2.2 | Atualizar o app pelo celular, receber mostradores, trocar de arte ao acender a tela |
 | **Galaxy S26 Ultra**, celular real | Android | 2.2 | Atualizar o app mantendo as artes, instalar o app no Galaxy Watch 9 e enviar mostradores para ele |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.2 | Parear por código e atualizar o app pelo celular, instalar um mostrador, listar os indicadores do relógio |
-| Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.0 | Troca de arte ao acender a tela, indicadores em todos os lugares |
+| Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.3 | Troca de arte ao acender a tela, com 4 e com 7 artes, e idas ao menu (indicadores em todos os lugares: 2.0) |
 | Celular emulado, 1080 × 2340 | Android 16, API 36, com Google Play | 2.2 | Criar arte com recorte automático, abrir o editor, criar coleção, montar, assinar e conferir o mostrador |
 
 Ainda **não** foram conferidos: o gasto de bateria de coleções grandes e relógios de outras marcas. Pelos requisitos, deve funcionar em qualquer relógio com Wear OS 6 ou mais novo. Se testar em outro aparelho, [conte como foi](https://github.com/felipe-negri/molda/issues/new) com o modelo e a versão do sistema, e ele entra na tabela.
@@ -55,7 +55,7 @@ Ainda **não** foram conferidos: o gasto de bateria de coleções grandes e rel�
 
 Você precisa de um celular com **Android 12 ou mais novo** (64 bits) e um relógio com **Wear OS 6 ou mais novo**, já pareado com ele.
 
-1. Baixe `molda-2.2.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
+1. Baixe `molda-2.3.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
 2. Deixe celular e relógio na mesma rede Wi-Fi.
 3. No relógio, abra **Configurações → Sobre o relógio → Informações de software** e toque 5 vezes em **Versão do software**.
 4. Volte para **Configurações → Opções do desenvolvedor** e ligue a **Depuração por Wi-Fi**.
@@ -68,7 +68,7 @@ O Google Play Protect pode avisar que não conhece o app, porque ele não vem da
 
 ```sh
 adb connect IP_DO_RELOGIO:PORTA
-adb install -r molda-relogio-2.2.apk
+adb install -r molda-relogio-2.3.apk
 adb shell pm grant dev.negri.mostrador com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE
 ```
 
@@ -86,7 +86,7 @@ Imagens com um assunto claro (uma pessoa, um bicho, um objeto) e um pouco de esp
 
 - O Molda usa **uma vaga** de mostrador no relógio. Cada envio substitui o anterior. Para ter várias artes, use uma coleção.
 - O formato dos mostradores aceita no máximo **8** indicadores vindos de outros apps.
-- Nas coleções que trocam **ao acender a tela**, a arte também muda quando você volta de um menu ou app. O relógio dá o mesmo aviso ao mostrador nos dois casos.
+- Nas coleções que trocam **ao acender a tela**, a troca acontece quando o minuto vira com o mostrador fora da vista. Acender duas vezes no mesmo minuto mantém a arte, e a ordem pode pular. Um menu ou app aberto na virada do minuto também troca, porque o relógio não informa ao mostrador a diferença entre os dois casos. Depois de muito tempo, pode cair na mesma arte.
 - O recorte automático depende do Google Play Services.
 - O app está só em português.
 

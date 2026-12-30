@@ -12,8 +12,8 @@ android {
         applicationId = "dev.negri.mostrador"
         minSdk = 31
         targetSdk = 37
-        versionCode = 4
-        versionName = "2.2"
+        versionCode = 5
+        versionName = "2.3"
         // -PsoArm deixa o APK de entrega com metade do tamanho; x86_64 é só para o emulador
         ndk { abiFilters += if (project.hasProperty("soArm")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64") }
     }
