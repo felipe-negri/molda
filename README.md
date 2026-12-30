@@ -43,13 +43,13 @@ Só entra aqui o que foi mesmo testado.
 
 | Aparelho | Sistema | Versão do Molda | O que foi testado |
 |---|---|---|---|
-| **Galaxy Watch 9** (SM-L345F), relógio real | Wear OS, API 37 | 1.x | Instalar pelo celular, enviar um mostrador, clima aparecendo |
-| **Galaxy S26 Ultra**, celular real | Android | 1.x | Criar e ajustar artes, instalar o app no Galaxy Watch 9 e enviar mostradores para ele |
+| **Galaxy Watch 9** (SM-L345F), relógio real | Wear OS, API 37 | 2.2 | Atualizar o app pelo celular, receber mostradores, trocar de arte ao acender a tela |
+| **Galaxy S26 Ultra**, celular real | Android | 2.2 | Atualizar o app mantendo as artes, instalar o app no Galaxy Watch 9 e enviar mostradores para ele |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.2 | Parear por código e atualizar o app pelo celular, instalar um mostrador, listar os indicadores do relógio |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.0 | Troca de arte ao acender a tela, indicadores em todos os lugares |
 | Celular emulado, 1080 × 2340 | Android 16, API 36, com Google Play | 2.2 | Criar arte com recorte automático, abrir o editor, criar coleção, montar, assinar e conferir o mostrador |
 
-Ainda **não** foram conferidos: a versão 2.x em aparelhos reais, o gasto de bateria de coleções grandes e relógios de outras marcas. Pelos requisitos, deve funcionar em qualquer relógio com Wear OS 6 ou mais novo. Se testar em outro aparelho, [conte como foi](https://github.com/felipe-negri/molda/issues/new) com o modelo e a versão do sistema, e ele entra na tabela.
+Ainda **não** foram conferidos: o gasto de bateria de coleções grandes e relógios de outras marcas. Pelos requisitos, deve funcionar em qualquer relógio com Wear OS 6 ou mais novo. Se testar em outro aparelho, [conte como foi](https://github.com/felipe-negri/molda/issues/new) com o modelo e a versão do sistema, e ele entra na tabela.
 
 ## Instalar
 
@@ -86,6 +86,7 @@ Imagens com um assunto claro (uma pessoa, um bicho, um objeto) e um pouco de esp
 
 - O Molda usa **uma vaga** de mostrador no relógio. Cada envio substitui o anterior. Para ter várias artes, use uma coleção.
 - O formato dos mostradores aceita no máximo **8** indicadores vindos de outros apps.
+- Nas coleções que trocam **ao acender a tela**, a arte também muda quando você volta de um menu ou app. O relógio dá o mesmo aviso ao mostrador nos dois casos.
 - O recorte automático depende do Google Play Services.
 - O app está só em português.
 
