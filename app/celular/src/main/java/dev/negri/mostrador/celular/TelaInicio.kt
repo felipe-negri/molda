@@ -98,7 +98,7 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
     var andamento by remember { mutableStateOf<String?>(null) }
     var erro by remember { mutableStateOf<String?>(null) }
     var conectado by remember { mutableStateOf<String?>(null) }
-    var antigo by remember { mutableStateOf(false) }  // o app do relógio ainda não sabe listar os indicadores
+    var falta by remember { mutableStateOf<String?>(null) }  // o que o app do relógio precisa
     var procurou by remember { mutableStateOf(false) }
     var instalando by remember { mutableStateOf(false) }
     var registro by remember { mutableStateOf(false) }
@@ -114,18 +114,21 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
 
     LaunchedEffect(instalando) {
         // depois de instalar, o relógio leva uns segundos para se anunciar
-        repeat(10) {
+        var buscou = false
+        repeat(10) { volta ->
             conectado = runCatching { relogio(contexto)?.displayName }.getOrNull()
-            antigo = conectado != null && runCatching { relogio(contexto, "mostrador_indicadores") }.getOrNull() == null
+            val atual = runCatching { relogio(contexto, "mostrador_registro") }.getOrNull() != null
+            falta = faltaNoRelogio(conectado != null, atual, volta >= 2 && temRelogioLigado(contexto))
             procurou = true
-            if (conectado != null && !antigo) {
+            if (!buscou && runCatching { relogio(contexto, "mostrador_indicadores") }.getOrNull() != null) {
+                buscou = true
                 Registro.anotar("relógio encontrado")
                 DoRelogio.buscar(contexto)  // se falhar, fica a lista anterior e o editor deixa tentar de novo
-                return@LaunchedEffect
             }
+            if (atual) return@LaunchedEffect
             delay(3000)
         }
-        Registro.anotar(if (antigo) "relógio encontrado, com app antigo" else "relógio não encontrado. ${porQueSemRelogio(contexto)}")
+        Registro.anotar(if (conectado != null) "o app do relógio é antigo" else "relógio não encontrado. ${porQueSemRelogio(contexto)}")
     }
     val escolher = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) escopo.launch {
@@ -192,13 +195,14 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
                 }
             }
         }
-        if (antigo) inteira("antigo") {
+        falta?.let { texto -> inteira("falta") {
             Column(Modifier.fillMaxWidth().background(Painel, RoundedCornerShape(22.dp)).padding(16.dp),
                 Arrangement.spacedBy(12.dp)) {
-                Text("O app do relógio precisa ser atualizado para mostrar aqui os indicadores que ele tem.")
-                Botao("Atualizar o relógio", { instalando = true }, simbolo = "watch", secundario = true)
+                Text(texto)
+                Botao(if (conectado != null) "Atualizar o relógio" else "Instalar no relógio", { instalando = true },
+                    simbolo = "watch", secundario = true)
             }
-        }
+        } }
         inteira("agora") {
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
                 if (mostra == null) AnelVazio(agora().hora)

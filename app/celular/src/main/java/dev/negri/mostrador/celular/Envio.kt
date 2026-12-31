@@ -116,6 +116,15 @@ suspend fun temRelogioLigado(contexto: Context): Boolean = try {
 const val SEM_RELOGIO_LIGADO = "Este celular não está ligado a um relógio agora. As artes só passam pelo celular que está " +
     "pareado com ele no Galaxy Wearable. Se for este, ligue o Bluetooth e deixe o relógio por perto."
 
+/** O aviso da tela inicial sobre o app do relógio, ou nulo se está tudo certo ou não há relógio [ligado]. */
+internal fun faltaNoRelogio(achou: Boolean, atual: Boolean, ligado: Boolean): String? = when {
+    atual -> null
+    achou -> "O app do relógio precisa ser atualizado."
+    ligado -> "Seu relógio está ligado a este celular, mas não achei o Molda nele. Se ele já está lá, instale de novo: " +
+        "até a versão 2.5, ele não se anunciava para o celular."
+    else -> null
+}
+
 /** O que dizer quando [relogio] não acha nenhum: as duas causas pedem consertos diferentes. */
 suspend fun porQueSemRelogio(contexto: Context): String =
     if (!temRelogioLigado(contexto)) SEM_RELOGIO_LIGADO
