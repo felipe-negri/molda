@@ -54,7 +54,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -63,6 +62,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.negri.mostrador.Registro
 import kotlin.coroutines.cancellation.CancellationException
+import java.io.IOException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -103,7 +104,8 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
     var registro by remember { mutableStateOf(false) }
     var vez by remember { mutableIntStateOf(0) }
     var novidade by remember { mutableStateOf<Versao?>(null) }
-    val navegador = LocalUriHandler.current
+    var baixando by remember { mutableStateOf<Job?>(null) }
+    var baixado by remember { mutableIntStateOf(0) }
 
     LifecycleResumeEffect(Unit) {
         val busca = escopo.launch { novidade = versaoNova(contexto) }
@@ -123,7 +125,7 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
             }
             delay(3000)
         }
-        Registro.anotar(if (antigo) "relógio encontrado, com app antigo" else "relógio não encontrado")
+        Registro.anotar(if (antigo) "relógio encontrado, com app antigo" else "relógio não encontrado. ${porQueSemRelogio(contexto)}")
     }
     val escolher = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) escopo.launch {
@@ -166,13 +168,26 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
                 Column(Modifier.fillMaxWidth().background(Painel, RoundedCornerShape(22.dp)).padding(16.dp),
                     Arrangement.spacedBy(12.dp)) {
                     Text("Saiu o Molda ${versao.numero}", style = MaterialTheme.typography.titleMedium)
-                    Text("Baixe e abra o arquivo para atualizar. Suas artes e coleções ficam.", color = Suave)
+                    Text("São ${versao.bytes / 1_000_000} MB. Suas artes e coleções ficam.", color = Suave)
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Botao("Baixar", {
-                            runCatching { navegador.openUri(versao.baixar) }
-                                .onFailure { erro = "Não achei um navegador para baixar o arquivo." }
-                        }, Modifier.weight(1f))
-                        Botao("Depois", { adiarVersao(contexto); novidade = null }, Modifier.weight(1f), secundario = true)
+                        Botao(if (baixando == null) "Atualizar" else "Baixando $baixado%", {
+                            baixado = 0
+                            baixando = escopo.launch {
+                                try {
+                                    instalarVersao(contexto, versao) { baixado = it }
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Exception) {
+                                    Registro.anotar("atualizar o app", e)
+                                    erro = if (e is IOException) "Não consegui baixar a versão nova. Confira a internet e tente de novo."
+                                        else "Não consegui atualizar: ${e.message}"
+                                } finally {
+                                    baixando = null
+                                }
+                            }
+                        }, Modifier.weight(1f), ligado = baixando == null)
+                        if (baixando == null) Botao("Depois", { adiarVersao(contexto); novidade = null }, Modifier.weight(1f), secundario = true)
+                        else Botao("Cancelar", { baixando?.cancel() }, Modifier.weight(1f), secundario = true)
                     }
                 }
             }

@@ -106,6 +106,22 @@ suspend fun relogio(contexto: Context, capacidade: String = "mostrador_relogio")
     return nos.firstOrNull { it.isNearby } ?: nos.firstOrNull()
 }
 
+/** Se algum relógio está ligado a este celular agora, com ou sem o Molda. */
+suspend fun temRelogioLigado(contexto: Context): Boolean = try {
+    Wearable.getNodeClient(contexto).connectedNodes.await().isNotEmpty()
+} catch (e: ApiException) {
+    false  // como em [relogio]: sem relógio pareado, o Google Play não tem essa parte
+}
+
+const val SEM_RELOGIO_LIGADO = "Este celular não está ligado a um relógio agora. As artes só passam pelo celular que está " +
+    "pareado com ele no Galaxy Wearable. Se for este, ligue o Bluetooth e deixe o relógio por perto."
+
+/** O que dizer quando [relogio] não acha nenhum: as duas causas pedem consertos diferentes. */
+suspend fun porQueSemRelogio(contexto: Context): String =
+    if (!temRelogioLigado(contexto)) SEM_RELOGIO_LIGADO
+    else "O relógio está ligado a este celular, mas o Molda não apareceu nele. Abra o Molda no relógio e tente de novo. " +
+        "Se ele não estiver lá, toque em Conectar relógio na tela inicial."
+
 /** Faz [pedir] e espera a mensagem de resposta do relógio; nulo se ela não vem no prazo. */
 private suspend fun resposta(contexto: Context, caminho: String, prazo: Long, pedir: suspend () -> Unit): ByteArray? {
     val mensagens = Wearable.getMessageClient(contexto)
@@ -122,7 +138,7 @@ private suspend fun resposta(contexto: Context, caminho: String, prazo: Long, pe
 
 suspend fun perguntarIndicadores(contexto: Context): ByteArray {
     val no = relogio(contexto, "mostrador_indicadores") ?: error(
-        if (relogio(contexto) == null) "Não achei o relógio. Deixe o Bluetooth ligado."
+        if (relogio(contexto) == null) porQueSemRelogio(contexto)
         else "O app do relógio é de uma versão antiga. Atualize para ver os indicadores dele.")
     return checkNotNull(resposta(contexto, "/mostrador/indicadores", 60_000) {
         Wearable.getMessageClient(contexto).sendMessage(no.id, "/mostrador/listar", null).await()
@@ -133,7 +149,7 @@ suspend fun perguntarIndicadores(contexto: Context): ByteArray {
 suspend fun registroDoRelogio(contexto: Context): String = try {
     val no = relogio(contexto, "mostrador_registro")
     if (no == null) {
-        if (relogio(contexto) == null) "(não achei o relógio)" else "(o app do relógio é antigo e não guarda registro.\nPara atualizar, toque em Relógio conectado na tela inicial)"
+        if (relogio(contexto) == null) "(${porQueSemRelogio(contexto)})" else "(o app do relógio é antigo e não guarda registro.\nPara atualizar, toque em Relógio conectado na tela inicial)"
     } else resposta(contexto, "/mostrador/registro", 15_000) {
         Wearable.getMessageClient(contexto).sendMessage(no.id, "/mostrador/ler-registro", null).await()
     }?.decodeToString() ?: "(o relógio não respondeu)"
@@ -146,9 +162,7 @@ suspend fun registroDoRelogio(contexto: Context): String = try {
 /** Manda o pacote e espera o relógio dizer o que aconteceu. */
 suspend fun enviar(contexto: Context, pacote: Pacote, passo: (Passo) -> Unit): String {
     passo(Passo.ENVIAR)
-    val no = checkNotNull(relogio(contexto)) {
-        "Não achei o relógio. Instale o app Molda nele e deixe o Bluetooth ligado."
-    }
+    val no = relogio(contexto) ?: error(porQueSemRelogio(contexto))
     Registro.anotar("relógio por perto: ${no.isNearby}; arquivo de ${pacote.apk.length() / 1024} KB")
     try {
         val dados = resposta(contexto, "/mostrador/resultado", 90_000) {

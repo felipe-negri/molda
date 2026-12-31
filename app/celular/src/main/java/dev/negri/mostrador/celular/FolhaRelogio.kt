@@ -80,6 +80,9 @@ fun FolhaRelogio(atualizar: Boolean = false, fechar: () -> Unit) {
         onDispose { busca.stop() }
     }
 
+    var ligado by remember { mutableStateOf(true) }
+    LaunchedEffect(pronto) { ligado = temRelogioLigado(contexto) }
+
     fun instalar() = escopo.launch {
         erro = null
         try {
@@ -130,8 +133,10 @@ fun FolhaRelogio(atualizar: Boolean = false, fechar: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(if (pronto) "Instalado no relógio" else if (atualizar) "Atualizar o relógio" else "Instalar no relógio", style = MaterialTheme.typography.titleLarge)
+            if (!ligado) Text(SEM_RELOGIO_LIGADO, color = MaterialTheme.colorScheme.error)
             if (pronto) {
-                Text("Pronto. Agora é só escolher uma imagem e tocar em Enviar. Pode desligar a depuração por Wi-Fi.")
+                Text(if (ligado) "Pronto. Agora é só escolher uma imagem e tocar em Enviar. Pode desligar a depuração por Wi-Fi."
+                    else "O app já está no relógio. Pode desligar a depuração por Wi-Fi.")
                 Button(fechar, Modifier.fillMaxWidth()) { Text("Fechar") }
                 return@Column
             }
