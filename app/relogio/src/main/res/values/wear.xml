@@ -4,5 +4,6 @@
         <item>mostrador_relogio</item>
         <item>mostrador_indicadores</item>
         <item>mostrador_registro</item>
+        <item>mostrador_acordado</item>
     </string-array>
 </resources>

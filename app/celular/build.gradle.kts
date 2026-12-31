@@ -14,8 +14,8 @@ android {
         applicationId = "dev.negri.mostrador"
         minSdk = 31
         targetSdk = 37
-        versionCode = 9
-        versionName = "2.7"
+        versionCode = 10
+        versionName = "2.8"
         // -PsoArm deixa o APK de entrega com metade do tamanho; x86_64 é só para o emulador
         ndk { abiFilters += if (project.hasProperty("soArm")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64") }
     }
@@ -81,7 +81,7 @@ val levarRelogio = tasks.register<Copy>("levarRelogio") {
         // sem este anúncio o celular nunca acha o relógio, e quem enxuga os recursos já o jogou fora uma vez (2.2 a 2.5)
         val recursos = ZipFile(outputs.files.asFileTree.first { it.name == "relogio.apk" })
             .use { it.getInputStream(it.getEntry("resources.arsc")).readBytes().toString(Charsets.ISO_8859_1) }
-        listOf("android_wear_capabilities", "mostrador_relogio", "mostrador_indicadores", "mostrador_registro").forEach {
+        listOf("android_wear_capabilities", "mostrador_relogio", "mostrador_indicadores", "mostrador_registro", "mostrador_acordado").forEach {
             check(it in recursos) { "O app do relógio saiu sem $it" }
         }
     }

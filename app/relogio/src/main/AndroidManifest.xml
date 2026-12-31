@@ -32,5 +32,7 @@
                 <data android:scheme="wear" android:host="*" android:path="/mostrador/ler-registro" />
             </intent-filter>
         </service>
+        <!-- não deixa o Android congelar o app no meio de um envio -->
+        <service android:name="dev.negri.mostrador.Acordado" android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>
 </manifest>

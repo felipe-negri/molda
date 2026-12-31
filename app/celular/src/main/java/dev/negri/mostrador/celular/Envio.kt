@@ -13,6 +13,7 @@ import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.Wearable
 import com.google.android.wearable.watchface.validator.client.DwfValidatorFactory
 import dev.negri.mostrador.Registro
+import dev.negri.mostrador.acordado
 import java.io.File
 import java.io.IOException
 import java.security.KeyPairGenerator
@@ -174,7 +175,7 @@ suspend fun enviar(contexto: Context, pacote: Pacote, passo: (Passo) -> Unit): S
     val no = relogio(contexto) ?: error(porQueSemRelogio(contexto))
     Registro.anotar("relógio por perto: ${no.isNearby}; arquivo de ${pacote.apk.length() / 1024} KB")
     try {
-        val dados = resposta(contexto, "/mostrador/resultado", 90_000) {
+        val dados = acordado(contexto) { resposta(contexto, "/mostrador/resultado", 90_000) {
             val canais = Wearable.getChannelClient(contexto)
             val canal = canais.openChannel(no.id, "/mostrador/apk").await()
             withContext(Dispatchers.IO) {
@@ -184,7 +185,7 @@ suspend fun enviar(contexto: Context, pacote: Pacote, passo: (Passo) -> Unit): S
                 }
             }
             passo(Passo.INSTALAR)
-        }
+        } }
         val texto = checkNotNull(dados?.decodeToString()) {
             "O relógio não respondeu. Abra o app Molda nele e tente de novo."
         }

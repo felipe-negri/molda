@@ -1,19 +1,26 @@
 package dev.negri.mostrador.relogio
 
+import android.os.SystemClock
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.ChannelClient
 import com.google.android.gms.wearable.MessageEvent
 import com.google.android.gms.wearable.Wearable
 import com.google.android.gms.wearable.WearableListenerService
 import dev.negri.mostrador.Registro
+import dev.negri.mostrador.acordado
 import java.io.File
+import java.io.IOException
+import java.io.InputStream
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.runBlocking
 
 /** O celular manda o mostrador por um canal: a primeira linha é o token do validador, o resto é o APK. */
 class RecebedorService : WearableListenerService() {
     override fun onChannelOpened(canal: ChannelClient.Channel) {
-        if (canal.path != "/mostrador/apk") return
+        if (canal.path == "/mostrador/apk") acordado(this) { receber(canal) }
+    }
+
+    private fun receber(canal: ChannelClient.Channel) {
         Registro.anotar("o celular vai mandar um mostrador")
         val canais = Wearable.getChannelClient(this)
         val resposta = runCatching {
@@ -27,7 +34,7 @@ class RecebedorService : WearableListenerService() {
                     linha.append(c.toChar())
                 }
                 token = linha.toString()
-                apk.outputStream().use { entrada.copyTo(it) }
+                copiar(entrada, apk)
             }
             Registro.anotar("chegaram ${apk.length() / 1024} KB")
             runBlocking { instalar(this@RecebedorService, apk, token) }.also { apk.delete() }
@@ -35,6 +42,27 @@ class RecebedorService : WearableListenerService() {
         Registro.anotar("resposta ao celular: $resposta")
         Tasks.await(Wearable.getMessageClient(this).sendMessage(canal.nodeId, "/mostrador/resultado", resposta.toByteArray()))
         canais.close(canal)
+    }
+
+    /** Copia e anota onde e por quanto tempo o envio ficou parado, que é o que explica uma queda. */
+    private fun copiar(entrada: InputStream, apk: File) {
+        var ultimo = SystemClock.elapsedRealtime()
+        fun parado() = (SystemClock.elapsedRealtime() - ultimo) / 1000
+        try {
+            apk.outputStream().use { saida ->
+                val parte = ByteArray(8 * 1024)
+                while (true) {
+                    val lidos = entrada.read(parte)
+                    if (lidos < 0) break
+                    if (parado() >= 3) Registro.anotar("o envio ficou ${parado()} s parado em ${apk.length() / 1024} KB")
+                    ultimo = SystemClock.elapsedRealtime()
+                    saida.write(parte, 0, lidos)
+                }
+            }
+        } catch (e: IOException) {
+            Registro.anotar("o envio parou em ${apk.length() / 1024} KB, ${parado()} s depois do último pedaço")
+            throw e
+        }
     }
 
     /** O celular pede os indicadores que os apps deste relógio oferecem, ou o registro. */

@@ -45,8 +45,8 @@ Só entra aqui o que foi mesmo testado.
 
 | Aparelho | Sistema | Versão do Molda | O que foi testado |
 |---|---|---|---|
-| **Galaxy Watch 9** (SM-L345F), relógio real | Wear OS, API 37 | 2.2 | Atualizar o app pelo celular, receber mostradores, trocar de arte ao acender a tela |
-| **Galaxy S26 Ultra**, celular real | Android | 2.2 | Atualizar o app mantendo as artes, instalar o app no Galaxy Watch 9 e enviar mostradores para ele |
+| **Galaxy Watch 9** (SM-L345F), relógio real | Wear OS, API 37 | 2.7 | Atualizar o app pelo celular, receber mostradores (trocar de arte ao acender a tela: 2.2) |
+| **Galaxy S26 Ultra**, celular real | Android 17, API 37 | 2.7 | Atualizar o app mantendo as artes, instalar o app no Galaxy Watch 9 e enviar mostradores para ele |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.2 | Parear por código e atualizar o app pelo celular, instalar um mostrador, listar os indicadores do relógio |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.3 | Troca de arte ao acender a tela, com 4 e com 7 artes, e idas ao menu (indicadores em todos os lugares: 2.0) |
 | Celular emulado, 1080 × 2340 | Android 16, API 36, com Google Play | 2.2 | Criar arte com recorte automático, abrir o editor, criar coleção, montar, assinar e conferir o mostrador |
@@ -57,7 +57,7 @@ Ainda **não** foram conferidos: o gasto de bateria de coleções grandes e rel�
 
 Você precisa de um celular com **Android 12 ou mais novo** (64 bits) e um relógio com **Wear OS 6 ou mais novo**, já pareado com ele.
 
-1. Baixe `molda-2.7.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
+1. Baixe `molda-2.8.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
 2. Deixe celular e relógio na mesma rede Wi-Fi.
 3. No relógio, abra **Configurações → Sobre o relógio → Informações de software** e toque 5 vezes em **Versão do software**.
 4. Volte para **Configurações → Opções do desenvolvedor** e ligue a **Depuração por Wi-Fi**.
@@ -70,7 +70,7 @@ O Google Play Protect pode avisar que não conhece o app, porque ele não vem da
 
 ```sh
 adb connect IP_DO_RELOGIO:PORTA
-adb install -r molda-relogio-2.7.apk
+adb install -r molda-relogio-2.8.apk
 adb shell pm grant dev.negri.mostrador com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE
 ```
 
