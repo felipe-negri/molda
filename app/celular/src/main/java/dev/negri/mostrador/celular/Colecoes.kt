@@ -18,7 +18,7 @@ data class Colecao(val id: String, val nome: String, val artes: List<String>, va
 }
 
 /** Quantas artes cabem num mostrador; o mesmo MAXIMO de mostrador/app.py. */
-const val MAXIMO = 7
+const val MAXIMO = 12
 
 fun quando(troca: String) = if (troca == "acordar") "ao acender a tela" else "a cada minuto"
 

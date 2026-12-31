@@ -75,8 +75,10 @@ def gerar(cfg, arte, mascara, res: Path, outras=(), troca="acordar"):
     for k, camadas in enumerate(todas):
         _da_arte(*camadas, png, wff.sufixo(k))
         png(f"tampa{wff.sufixo(k)}", _branco(_tampa(wff.cobertos(camadas[0], dos_apps))))
-    png("mascara_cheia", _branco(Image.new("L", (8, 8), 255)))
-    png("mascara_vazia", _branco(Image.new("L", (8, 8))))
+    for i in range(len(todas) if len(todas) > 1 else 0):  # ver wff._da_vez
+        fita = Image.new("L", (10 * len(todas), 8))
+        fita.paste(255, (10 * i, 0, 10 * (i + 1), 8))
+        png(f"vez{i}", _branco(fita))
     for nome in indicadores.icones():
         png(f"ico_{nome}", _branco(simbolo(nome)))
     png("preview", previa.desenhar(cfg, arte, mascara))

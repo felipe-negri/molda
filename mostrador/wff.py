@@ -49,16 +49,24 @@ def condicao(pai, casos, padrao):
     padrao(el(c, "Default"))
 
 
-def _escolha(g, n, k):
-    """Máscara que só deixa ver o grupo quando a conta de minutos à vista (mod n) é k: o relógio só passa a
-    lista adiante com o mostrador aberto e a tela acesa. Dois quadros iguais porque um só dá divisão por zero."""
-    p = el(g, "PartAnimatedImage", name=f"escolha{k}", x=0, y=0, width=480, height=480, renderMode="MASK")
+CASA = 600  # largura de cada casa da fita da vez: a tela (480) e uma folga, porque a imagem esticada borra na emenda
+
+
+def _da_vez(g, n, k):
+    """Máscara que só deixa ver o grupo quando é a vez da arte k: o minuto do relógio menos os minutos à vista (mod n).
+    Os minutos à vista são o quadro da animação, que o relógio só passa adiante com o mostrador aberto e a tela
+    acesa. Nenhuma conta lê esse quadro, então cada um é uma fita de n casas com só a sua cheia (imagem vez<i>), e
+    a fita anda conforme o minuto do relógio. Dois quadros iguais porque um só dá divisão por zero."""
+    p = el(g, "PartAnimatedImage", name=f"vez{k}", x=0, y=0, width=10 * n, height=8,
+           pivotX=0, pivotY=0, scaleX=CASA // 10, scaleY=60, renderMode="MASK")
+    el(p, "Transform", target="x",
+       value=f"{(480 - CASA) // 2} - {CASA} * (([HOUR_0_23] * 60 + [MINUTE] + {n - k}) % {n})")
     el(p, "AnimationController", play="ON_NEXT_HOUR", beforePlaying="FIRST_FRAME")
     lista = el(p, "AnimatedImages", change="ON_NEXT_MINUTE")
     for i in range(n):
         seq = el(lista, "SequenceImages")
         for _ in range(2):
-            el(seq, "Image", resource="mascara_cheia" if i == k else "mascara_vazia")
+            el(seq, "Image", resource=f"vez{i}")
 
 
 def por_arte(pai, n, troca, desenha):
@@ -72,11 +80,9 @@ def por_arte(pai, n, troca, desenha):
                  lambda no: desenha(no, 0))
     else:
         for k in range(n):
-            g = grupo(pai, f"vistos{k}")
-            condicao(grupo(g, f"desenho{k}"),
-                     [(f"([HOUR_0_23] * 60 + [MINUTE] + {n - k}) % {n} == {a}", lambda no, a=a: desenha(no, a))
-                      for a in range(1, n)], lambda no: desenha(no, 0))
-            _escolha(g, n, k)
+            g = grupo(pai, f"arte{k}")
+            desenha(grupo(g, f"desenho{k}"), k)
+            _da_vez(g, n, k)
 
 
 def sufixo(k):

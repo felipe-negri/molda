@@ -126,10 +126,9 @@ def test_na_colecao_quem_nao_usa_o_indicador_de_app_o_cobre(troca, tmp_path):
     raiz = ET.parse(tmp_path / "raw" / "watchface.xml").getroot()
     cena = [e.get("name") for e in raiz.find("Scene")]
     assert cena == ["interativo", "se", "por_cima", "so_ambiente"]
-    copias = 1 if troca == "minuto" else 2  # um desenho de cada arte para cada conta de minutos à vista
-    assert [g.get("name") for g in raiz.iter("Group") if g.get("name").startswith("tampa")] == ["tampa0"] * copias
+    assert [g.get("name") for g in raiz.iter("Group") if g.get("name").startswith("tampa")] == ["tampa0"]
     nomes = [g.get("name") for g in raiz.iter("Group")]
-    assert nomes.count("ind_ba") == 2 * copias and nomes.count("ind_se") == copias  # o nativo da primeira fica por cima da tampa
+    assert nomes.count("ind_ba") == 2 and nomes.count("ind_se") == 1  # o nativo da primeira fica por cima da tampa
     tampa = Image.open(tmp_path / "drawable" / "tampa.png").getchannel("A")
     for lugar, (_, forma, geo) in ind.LUGARES.items():
         x, y = ind._polar(sum(geo) / 2) if forma == "canto" else (240, geo[0]) if forma == "faixa" else geo
@@ -186,15 +185,21 @@ def test_artes_em_rodizio_levam_cada_uma_seus_arquivos_numeros_e_cor(troca, tmp_
     assert usados <= arquivos and {"fundo", "fundo_arte1", "fundo_arte2", "d0_1_arte1"} <= usados
     assert ("[MINUTE] % 3 == 2" in xml) == (troca == "minuto") and "CONFIGURATION.cor" not in xml
     vezes = [[s.find("Image").get("resource") for s in l] for l in raiz.iter("AnimatedImages")]
-    c, v = "mascara_cheia", "mascara_vazia"
-    assert vezes == ([] if troca == "minuto" else [[c, v, v], [v, c, v], [v, v, c]] * 2)  # tela acesa e escurecida
+    assert vezes == ([] if troca == "minuto" else [["vez0", "vez1", "vez2"]] * 6)  # três artes, tela acesa e escurecida
     assert "ON_VISIBLE" not in xml  # vem também ao voltar de um menu
     if troca == "acordar":
         def arte(minuto, vistos):
-            g = next(g for g in raiz.iter("Group") if g.get("name") == f"vistos{vistos % 3}")
-            casos = [e.text.replace("[HOUR_0_23]", str(minuto // 60)).replace("[MINUTE]", str(minuto % 60))
-                     for e in g.find("Group/Condition/Expressions")]
-            return next((a for a, e in enumerate(casos, 1) if eval(e)), 0)
+            fita = Image.open(tmp_path / "drawable" / f"vez{vistos % 3}.png").getchannel("A")
+            tela = {}
+            for k in range(3):
+                p = next(p for p in raiz.iter("PartAnimatedImage") if p.get("name") == f"vez{k}")
+                assert (p.get("width"), p.get("height")) == tuple(map(str, fita.size))
+                conta = p.find("Transform").get("value").replace("[HOUR_0_23]", str(minuto // 60))
+                x, vezes = eval(conta.replace("[MINUTE]", str(minuto % 60))), int(p.get("scaleX"))
+                # a tela e mais um pixel da fita de cada lado, que o esticar mistura
+                tela[k] = {fita.getpixel(((c - x) // vezes, 4)) for c in range(-vezes // 2, 480 + vezes // 2)}
+            assert sorted(tela.values(), key=max) == [{0}, {0}, {255}]
+            return next(k for k in tela if tela[k] == {255})
         assert [arte(m, m - 595) for m in range(595, 605)] == [arte(595, 0)] * 10  # olhando, a arte fica
         assert [arte(m, 0) for m in range(3)] == [0, 1, 2]  # longe dos olhos, anda
     numero = next(p for p in raiz.iter("PartImage") if p.find("Image").get("resource") == "d0_1_arte1")

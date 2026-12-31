@@ -12,7 +12,7 @@ from . import auto, imagem, indicadores, layout, previa, recursos
 
 N = 480
 LADO_MAXIMO = 1600
-MAXIMO = 7  # artes que se revezam num mostrador
+MAXIMO = 12  # artes que se revezam num mostrador: o validador do Google aceita 100 MB de imagens abertas, uns 7 por arte
 CIRCULO = np.hypot(*(np.mgrid[0:N, 0:N] - N // 2)) <= N // 2
 FRENTES = {"assunto": "modelo", "base": "modelo", "cores": "cor", "nada": "nenhum"}
 BASE = [0, 200, N, N]  # "só a base": o assunto aparece na frente daqui para baixo

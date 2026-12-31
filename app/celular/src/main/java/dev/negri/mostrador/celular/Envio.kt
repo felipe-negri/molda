@@ -11,6 +11,7 @@ import com.google.android.gms.wearable.ChannelIOException
 import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.Wearable
+import com.google.android.wearable.watchface.validator.client.CheckCategory
 import com.google.android.wearable.watchface.validator.client.DwfValidatorFactory
 import dev.negri.mostrador.Registro
 import dev.negri.mostrador.acordado
@@ -62,6 +63,9 @@ suspend fun construir(contexto: Context, artes: List<Arte>, troca: String, passo
     passo(Passo.CONFERIR)
     val token = withContext(Dispatchers.Default) {
         val resultado = DwfValidatorFactory.create().validate(pronto, contexto.packageName)
+        check(resultado.failures().none { it.category() == CheckCategory.MEMORY_FOOTPRINT }) {
+            "Esta coleção pesa mais do que o relógio aceita. Tire uma ou duas artes e tente de novo."
+        }
         check(resultado.failures().isEmpty()) {
             resultado.failures().joinToString("; ") { "${it.name()}: ${it.failureMessage()}" }
         }
