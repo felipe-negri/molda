@@ -3,9 +3,9 @@ package dev.negri.mostrador.relogio
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.ParcelFileDescriptor
-import android.util.Log
 import androidx.wear.watchfacepush.WatchFacePushManager
 import androidx.wear.watchfacepush.WatchFacePushManagerFactory
+import dev.negri.mostrador.Registro
 import java.io.File
 
 const val PERMISSAO_ATIVAR = "com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE"
@@ -41,7 +41,7 @@ suspend fun instalar(contexto: Context, apk: File, token: String): String {
                 if (estavaAtivo) return "Mostrador atualizado."
             } catch (e: WatchFacePushManager.UpdateWatchFaceException) {
                 // assinatura diferente (app do celular reinstalado): tira o antigo e põe o novo
-                Log.w("Mostrador", "atualização recusada, reinstalando", e)
+                Registro.anotar("atualização recusada, reinstalando", e)
                 m.removeWatchFace(antigo.slotId)
                 ParcelFileDescriptor.open(apk, ParcelFileDescriptor.MODE_READ_ONLY).use { m.addWatchFace(it, token) }
             }

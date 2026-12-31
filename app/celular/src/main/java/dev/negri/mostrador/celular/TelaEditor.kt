@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.negri.mostrador.Registro
 import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -137,6 +138,7 @@ fun TelaEditor(arte: Arte, aviso: String?, nova: Boolean, corDaArte: (Color) -> 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Registro.anotar("montar a arte", e)
                 erro = e.message
             }
         }
@@ -156,6 +158,7 @@ fun TelaEditor(arte: Arte, aviso: String?, nova: Boolean, corDaArte: (Color) -> 
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                Registro.anotar("encaixar", e)
                 recado = "Não consegui encaixar: ${e.message}"
             }
             ocupado = false

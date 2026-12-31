@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.flyfishxu.kadb.mdns.KadbMdnsAndroid
 import com.flyfishxu.kadb.mdns.MdnsEndpoint
+import dev.negri.mostrador.Registro
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.mapNotNull
@@ -66,6 +67,7 @@ fun FolhaRelogio(atualizar: Boolean = false, fechar: () -> Unit) {
     var andamento by remember { mutableStateOf<String?>(null) }
     var erro by remember { mutableStateOf<String?>(null) }
     var pronto by remember { mutableStateOf(false) }
+    var registro by remember { mutableStateOf(false) }
     var liberado by remember {
         mutableStateOf(Build.VERSION.SDK_INT < 37 ||
             contexto.checkSelfPermission(REDE_LOCAL) == PackageManager.PERMISSION_GRANTED)
@@ -84,6 +86,7 @@ fun FolhaRelogio(atualizar: Boolean = false, fechar: () -> Unit) {
             var par: MdnsEndpoint? = null
             if (codigo.isNotEmpty()) {
                 andamento = "Pareando"
+                Registro.anotar("pareando com o relógio")
                 par = achados.pairDevices.firstOrNull()
                 val (host, porta) = endereco(parManual) ?: par?.let { it.host to it.port }
                     ?: error("Não achei o relógio. Deixe aberta nele a tela com o código, ou digite o endereço.")
@@ -92,28 +95,34 @@ fun FolhaRelogio(atualizar: Boolean = false, fechar: () -> Unit) {
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
+                    Registro.anotar("pareamento", e)
                     error("o relógio não aceitou o pareamento. Abra de novo Parear novo dispositivo nele " +
                         "e digite o código novo.")
                 }
                 codigo = ""  // pareado: uma nova tentativa não precisa do código
             }
             andamento = "Procurando a conexão"
+            Registro.anotar("procurando o relógio na rede")
             val (host, porta) = endereco(conexaoManual) ?: withTimeoutOrNull(15_000) {
                 busca.state.mapNotNull { s ->
                     s.connectDevices.firstOrNull { par == null || it.host == par.host }
                 }.first().let { it.host to it.port }
             } ?: error("Não achei a conexão do relógio. Digite o endereço que aparece em Depuração por Wi-Fi.")
             andamento = "Instalando no relógio, leva cerca de um minuto"
+            Registro.anotar("instalando o app no relógio")
             instalarNoRelogio(contexto, host, porta)
             pronto = true
+            Registro.anotar("app instalado no relógio")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            Registro.anotar("instalar no relógio", e)
             erro = "Não deu certo: ${e.message ?: e.javaClass.simpleName}"
         }
         andamento = null
     }
 
+    if (registro) FolhaRegistro { registro = false }
     ModalBottomSheet(onDismissRequest = fechar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding()
@@ -154,7 +163,10 @@ fun FolhaRelogio(atualizar: Boolean = false, fechar: () -> Unit) {
                 Text(it)
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            erro?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            erro?.let {
+                Text(it, color = MaterialTheme.colorScheme.error)
+                TextButton({ registro = true }) { Text("Ver o registro") }
+            }
             Button({ instalar() }, Modifier.fillMaxWidth(), enabled = andamento == null) {
                 Text(if (codigo.isEmpty()) "Já pareei antes, instalar" else "Parear e instalar")
             }

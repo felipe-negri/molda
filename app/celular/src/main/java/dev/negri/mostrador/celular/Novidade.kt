@@ -2,8 +2,8 @@ package dev.negri.mostrador.celular
 
 import android.content.Context
 import android.os.SystemClock
-import android.util.Log
 import androidx.core.content.edit
+import dev.negri.mostrador.Registro
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.coroutines.cancellation.CancellationException
@@ -33,7 +33,7 @@ suspend fun versaoNova(contexto: Context): Versao? {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Log.w("Mostrador", "não deu para ver se há versão nova", e)
+        Registro.anotar("não deu para ver se há versão nova", e)
     }
     val esta = contexto.packageManager.getPackageInfo(contexto.packageName, 0).versionName.orEmpty()
     return ultima?.takeIf { ordem(it.numero) > ordem(esta) }

@@ -1,6 +1,6 @@
 [project]
 name = "molda"
-version = "2.4"
+version = "2.5"
 requires-python = ">=3.12"
 dependencies = ["pillow", "numpy", "pytest"]
 

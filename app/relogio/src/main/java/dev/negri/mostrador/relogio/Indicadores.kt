@@ -8,7 +8,6 @@ import android.content.pm.ResolveInfo
 import android.graphics.Bitmap
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.util.Base64
-import android.util.Log
 import androidx.core.graphics.drawable.toBitmap
 import androidx.wear.watchface.complications.ComplicationDataSourceInfoRetriever
 import androidx.wear.watchface.complications.data.ComplicationText
@@ -17,6 +16,7 @@ import androidx.wear.watchface.complications.data.GoalProgressComplicationData
 import androidx.wear.watchface.complications.data.LongTextComplicationData
 import androidx.wear.watchface.complications.data.RangedValueComplicationData
 import androidx.wear.watchface.complications.data.ShortTextComplicationData
+import dev.negri.mostrador.Registro
 import java.io.ByteArrayOutputStream
 import java.time.Instant
 import java.util.zip.GZIPOutputStream
@@ -28,7 +28,7 @@ import org.json.JSONObject
 private const val ACAO = "android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST"
 private const val META = "android.support.wearable.complications."
 private const val CONFIGURACAO_OPCIONAL = "androidx.watchface.complications.datasource.DEFAULT_CONFIG_SUPPORTED"
-private const val LIMITE = 95_000  // uma mensagem da Data Layer leva até 100 KB
+const val LIMITE = 95_000  // uma mensagem da Data Layer leva até 100 KB
 private const val ICONE = 48
 
 /** Os que o mostrador sabe desenhar, na ordem de preferência de mostrador/indicadores.py. */
@@ -96,7 +96,7 @@ private suspend fun exemplo(
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
-    Log.w("Mostrador", "sem exemplo de $componente", e)
+    Registro.anotar("sem exemplo de $componente", e)
     null
 }
 

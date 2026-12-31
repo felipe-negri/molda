@@ -2,10 +2,10 @@ package dev.negri.mostrador.celular
 
 import android.content.Context
 import android.util.Base64
-import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.negri.mostrador.Registro
 import java.io.File
 import java.util.zip.GZIPInputStream
 import kotlinx.coroutines.CancellationException
@@ -82,7 +82,7 @@ object DoRelogio {
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        Log.w("Mostrador", "lista de indicadores", e)
+        Registro.anotar("lista de indicadores", e)
         e.message ?: e.toString()
     }
 }

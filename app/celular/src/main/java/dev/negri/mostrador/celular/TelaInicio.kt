@@ -3,7 +3,6 @@ package dev.negri.mostrador.celular
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.Image
-import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
@@ -62,6 +61,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import dev.negri.mostrador.Registro
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -80,7 +80,7 @@ fun previas(lista: List<Arte>): Map<String, ImageBitmap> {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("Mostrador", "prévia de ${arte.pasta.name}", e)  // fica a imagem anterior
+                Registro.anotar("prévia de ${arte.pasta.name}", e)  // fica a imagem anterior
             }
         }
     }
@@ -100,6 +100,7 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
     var antigo by remember { mutableStateOf(false) }  // o app do relógio ainda não sabe listar os indicadores
     var procurou by remember { mutableStateOf(false) }
     var instalando by remember { mutableStateOf(false) }
+    var registro by remember { mutableStateOf(false) }
     var vez by remember { mutableIntStateOf(0) }
     var novidade by remember { mutableStateOf<Versao?>(null) }
     val navegador = LocalUriHandler.current
@@ -116,11 +117,13 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
             antigo = conectado != null && runCatching { relogio(contexto, "mostrador_indicadores") }.getOrNull() == null
             procurou = true
             if (conectado != null && !antigo) {
+                Registro.anotar("relógio encontrado")
                 DoRelogio.buscar(contexto)  // se falhar, fica a lista anterior e o editor deixa tentar de novo
                 return@LaunchedEffect
             }
             delay(3000)
         }
+        Registro.anotar(if (antigo) "relógio encontrado, com app antigo" else "relógio não encontrado")
     }
     val escolher = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
         if (uri != null) escopo.launch {
@@ -128,7 +131,7 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
             runCatching { novaArte(contexto, uri) { andamento = it } }
                 .onSuccess { (arte, aviso) -> abrir(arte, aviso, true) }
                 .onFailure {
-                    Log.e("Mostrador", "nova arte", it) // a tela só mostra a mensagem
+                    Registro.anotar("nova arte", it) // a tela só mostra a mensagem
                     erro = it.message ?: it.toString()
                 }
             andamento = null
@@ -227,6 +230,9 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
                 Text(arte.nome, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        inteira("registro") {
+            TextButton({ registro = true }) { Text("Algo deu errado? Ver o registro", color = Suave) }
+        }
     }
     andamento?.let { texto ->
         Column(Modifier.fillMaxSize().background(Fundo.copy(alpha = 0.94f)).pointerInput(Unit) {},
@@ -236,9 +242,11 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
             Text(texto, style = MaterialTheme.typography.titleMedium)
         }
     }
-    if (instalando) FolhaRelogio(atualizar = antigo) { instalando = false }
+    if (registro) FolhaRegistro { registro = false }
+    if (instalando) FolhaRelogio(atualizar = conectado != null) { instalando = false }
     erro?.let {
         AlertDialog(onDismissRequest = { erro = null }, confirmButton = { TextButton({ erro = null }) { Text("Fechar") } },
+            dismissButton = { TextButton({ erro = null; registro = true }) { Text("Ver o registro") } },
             title = { Text("Não deu certo") }, text = { Text(it) })
     }
 }
@@ -251,7 +259,8 @@ private fun Titulo(texto: String) =
 private fun Conexao(nome: String?, procurou: Boolean, instalar: () -> Unit) {
     val falta = procurou && nome == null
     Row(Modifier.heightIn(min = 36.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f))
-        .then(if (falta) Modifier.clickable(onClickLabel = "Instalar o app no relógio", onClick = instalar) else Modifier)
+        .then(if (procurou) Modifier.clickable(onClickLabel = if (falta) "Instalar o app no relógio" else "Atualizar o app do relógio",
+            onClick = instalar) else Modifier)
         .padding(horizontal = 13.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).background(when {
             nome != null -> Color(0xFF48E08F)

@@ -18,6 +18,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.chaquo.python.Python
+import dev.negri.mostrador.Registro
 import java.io.File
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -224,6 +225,7 @@ suspend fun separar(contexto: Context, arte: Arte): String? = try {
 } catch (e: CancellationException) {
     throw e
 } catch (e: Exception) {
+    Registro.anotar("recorte automático", e)
     "Sem recorte automático: ${e.message}. Tente de novo em Recorte."
 }
 

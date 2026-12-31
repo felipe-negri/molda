@@ -1,7 +1,6 @@
 package dev.negri.mostrador.celular
 
 import android.net.Uri
-import android.util.Log
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
@@ -40,6 +39,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.negri.mostrador.Registro
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -57,17 +57,20 @@ fun TelaEnvio(pedido: Colecao, voltar: () -> Unit, concluir: () -> Unit) {
     var final by remember { mutableStateOf<String?>(null) }
     var salvo by remember { mutableStateOf<String?>(null) }
     var tentativa by remember { mutableIntStateOf(0) }
+    var registro by remember { mutableStateOf(false) }
 
     LaunchedEffect(tentativa) {
         erro = null
+        Registro.anotar("envio de ${lista.size} arte(s), trocam ${quando(pedido.troca)}")
+        val avisar = { p: Passo -> passo = p; Registro.anotar(p.texto) }
         try {
-            val p = pacote ?: construir(contexto, lista, pedido.troca) { passo = it }.also { pacote = it }
-            final = enviar(contexto, p) { passo = it }
+            val p = pacote ?: construir(contexto, lista, pedido.troca, avisar).also { pacote = it }
+            final = enviar(contexto, p, avisar)
             lembrarEnvio(contexto, pedido)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e("Mostrador", "envio", e)
+            Registro.anotar("envio", e)
             erro = e.message ?: e.toString()
         }
     }
@@ -87,6 +90,7 @@ fun TelaEnvio(pedido: Colecao, voltar: () -> Unit, concluir: () -> Unit) {
     }
     BackHandler { if (final != null) concluir() else voltar() }
 
+    if (registro) FolhaRegistro { registro = false }
     FundoArte(imagem)
     Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
         Arrangement.Center, Alignment.CenterHorizontally) {
@@ -131,6 +135,7 @@ fun TelaEnvio(pedido: Colecao, voltar: () -> Unit, concluir: () -> Unit) {
             erro != null -> {
                 Botao("Tentar de novo", { tentativa++ }, simbolo = "refresh", largo = true)
                 if (pacote != null) TextButton({ salvar.launch("mostrador.apk") }) { Text("Salvar o arquivo do mostrador") }
+                TextButton({ registro = true }) { Text("Ver o registro") }
                 TextButton(voltar) { Text("Voltar") }
             }
             else -> TextButton(voltar) { Text("Cancelar") }

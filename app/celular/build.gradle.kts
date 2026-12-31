@@ -12,8 +12,8 @@ android {
         applicationId = "dev.negri.mostrador"
         minSdk = 31
         targetSdk = 37
-        versionCode = 6
-        versionName = "2.4"
+        versionCode = 7
+        versionName = "2.5"
         // -PsoArm deixa o APK de entrega com metade do tamanho; x86_64 é só para o emulador
         ndk { abiFilters += if (project.hasProperty("soArm")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64") }
     }
@@ -26,6 +26,7 @@ android {
         }
     }
     buildFeatures { compose = true }
+    sourceSets["main"].kotlin.directories.add("../comum")  // o registro é igual nos dois apps
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

@@ -3,7 +3,6 @@ package dev.negri.mostrador.relogio
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -29,6 +28,7 @@ import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
+import dev.negri.mostrador.Registro
 import java.io.File
 import kotlinx.coroutines.launch
 
@@ -52,7 +52,7 @@ private fun Tela(teste: String?, token: String) {
     }
     val pedir = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { sim ->
         permitido = sim
-        escopo.launch { aviso = runCatching { ativar(contexto) }.getOrElse { "Falhou: ${it.message}" } }
+        escopo.launch { aviso = runCatching { ativar(contexto) }.onFailure { Registro.anotar("ativar", it) }.getOrElse { "Falhou: ${it.message}" } }
     }
 
     androidx.compose.runtime.LaunchedEffect(Unit) {
@@ -67,8 +67,8 @@ private fun Tela(teste: String?, token: String) {
                     else -> aviso
                 }
             }
-        }.getOrElse { "Falhou: ${it.message}" }
-        Log.i("Mostrador", aviso)
+        }.onFailure { Registro.anotar("ver a situação", it) }.getOrElse { "Falhou: ${it.message}" }
+        Registro.anotar(aviso)
     }
 
     Column(

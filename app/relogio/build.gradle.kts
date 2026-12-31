@@ -10,8 +10,8 @@ android {
         applicationId = "dev.negri.mostrador"
         minSdk = 36  // Watch Face Push
         targetSdk = 37
-        versionCode = 6
-        versionName = "2.4"
+        versionCode = 7
+        versionName = "2.5"
     }
     buildTypes {
         release {
@@ -22,6 +22,7 @@ android {
         }
     }
     buildFeatures { compose = true }
+    sourceSets["main"].kotlin.directories.add("../comum")  // o registro é igual nos dois apps
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

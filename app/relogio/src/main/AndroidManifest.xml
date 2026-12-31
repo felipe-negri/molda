@@ -9,7 +9,7 @@
         <intent><action android:name="android.support.wearable.complications.ACTION_COMPLICATION_UPDATE_REQUEST" /></intent>
     </queries>
 
-    <application android:label="Molda" android:icon="@mipmap/icone" android:allowBackup="false"
+    <application android:name=".Aplicativo" android:label="Molda" android:icon="@mipmap/icone" android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault">
         <uses-library android:name="com.google.android.wearable" android:required="true" />
         <meta-data android:name="com.google.android.wearable.standalone" android:value="false" />
@@ -29,6 +29,7 @@
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
                 <data android:scheme="wear" android:host="*" android:path="/mostrador/listar" />
+                <data android:scheme="wear" android:host="*" android:path="/mostrador/ler-registro" />
             </intent-filter>
         </service>
     </application>

@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
-    <application android:name="com.chaquo.python.android.PyApplication" android:label="Molda"
+    <application android:name=".Aplicativo" android:label="Molda"
         android:icon="@mipmap/icone" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="subject_segment" />
@@ -17,5 +17,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- para compartilhar o registro -->
+        <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.arquivos"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/arquivos" />
+        </provider>
     </application>
 </manifest>

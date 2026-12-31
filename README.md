@@ -21,6 +21,7 @@ Escolha uma imagem no celular e ela vira o mostrador do relógio, com os número
 - **Cores dos indicadores.** Coloridos, neutros ou na cor da imagem, sobre fundo claro ou escuro.
 - **Coleções.** De 2 a 7 artes num só mostrador, trocando quando a tela acende ou a cada minuto. Cada arte leva os números, as cores e os indicadores dela.
 - **Sem conta e sem servidor.** O celular monta, assina e confere o mostrador, e manda direto para o relógio.
+- **Registro para diagnóstico.** O app guarda o que fez e o que deu errado, no celular e no relógio. Fica nos aparelhos e só sai se você exportar ou compartilhar.
 - **Aviso de versão nova.** Ao abrir, o app pergunta ao GitHub qual é a última versão e avisa se for mais nova. Nenhuma arte ou dado seu é enviado.
 
 | Início | Recorte | Hora | Indicadores | Cores | Coleção |
@@ -56,7 +57,7 @@ Ainda **não** foram conferidos: o gasto de bateria de coleções grandes e rel�
 
 Você precisa de um celular com **Android 12 ou mais novo** (64 bits) e um relógio com **Wear OS 6 ou mais novo**, já pareado com ele.
 
-1. Baixe `molda-2.4.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
+1. Baixe `molda-2.5.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
 2. Deixe celular e relógio na mesma rede Wi-Fi.
 3. No relógio, abra **Configurações → Sobre o relógio → Informações de software** e toque 5 vezes em **Versão do software**.
 4. Volte para **Configurações → Opções do desenvolvedor** e ligue a **Depuração por Wi-Fi**.
@@ -69,7 +70,7 @@ O Google Play Protect pode avisar que não conhece o app, porque ele não vem da
 
 ```sh
 adb connect IP_DO_RELOGIO:PORTA
-adb install -r molda-relogio-2.4.apk
+adb install -r molda-relogio-2.5.apk
 adb shell pm grant dev.negri.mostrador com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE
 ```
 
@@ -102,6 +103,7 @@ imagem ─► recorte (ML Kit) ─► encaixe da hora (Python) ─► mostrador 
 | [`mostrador/`](mostrador) | O motor, em Python: encaixa a hora, desenha os números, escolhe cores e escreve o mostrador em Watch Face Format. Roda dentro do app do celular pelo Chaquopy. |
 | [`app/celular/`](app/celular) | O app do celular, em Kotlin e Compose. |
 | [`app/relogio/`](app/relogio) | O app do relógio: recebe o mostrador, instala com Watch Face Push e lista os indicadores disponíveis. |
+| [`app/comum/`](app/comum) | O registro, igual nos dois apps. |
 | [`android/`](android) | O projeto do mostrador vazio que serve de molde. O celular só troca os arquivos dentro dele. |
 | [`tests/`](tests) | Os testes do motor. |
 
@@ -127,7 +129,7 @@ Os dois apps precisam da mesma assinatura, e o build usa a chave de depuração 
 
 ## Contribuir
 
-Relatos de teste em outros relógios são o que mais ajuda agora. Para problemas, abra uma [issue](https://github.com/felipe-negri/molda/issues) com o modelo do celular e do relógio e, se possível, a imagem usada.
+Relatos de teste em outros relógios são o que mais ajuda agora. Para problemas, abra uma [issue](https://github.com/felipe-negri/molda/issues) com o registro e, se possível, a imagem usada. O registro fica no fim da tela inicial, em **Ver o registro → Exportar**. Ele já diz o modelo dos aparelhos e pode ter o endereço deles na sua rede: confira antes de anexar.
 
 ## Licença e créditos
 

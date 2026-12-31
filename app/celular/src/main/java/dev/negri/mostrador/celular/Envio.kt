@@ -3,7 +3,6 @@ package dev.negri.mostrador.celular
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import android.util.Log
 import com.android.apksig.ApkSigner
 import com.android.apksig.KeyConfig
 import com.google.android.gms.common.api.ApiException
@@ -13,12 +12,14 @@ import com.google.android.gms.wearable.MessageClient
 import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.Wearable
 import com.google.android.wearable.watchface.validator.client.DwfValidatorFactory
+import dev.negri.mostrador.Registro
 import java.io.File
 import java.io.IOException
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.cert.X509Certificate
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
@@ -99,6 +100,7 @@ suspend fun relogio(contexto: Context, capacidade: String = "mostrador_relogio")
         Wearable.getCapabilityClient(contexto)
             .getCapability(capacidade, CapabilityClient.FILTER_REACHABLE).await().nodes
     } catch (e: ApiException) {
+        Registro.anotar("o Google Play não deu acesso ao relógio (código ${e.statusCode})")
         return null  // aparelho sem o app do relógio pareado não tem essa parte do Google Play
     }
     return nos.firstOrNull { it.isNearby } ?: nos.firstOrNull()
@@ -127,12 +129,27 @@ suspend fun perguntarIndicadores(contexto: Context): ByteArray {
     }) { "O relógio não respondeu. Tente de novo com ele por perto." }
 }
 
+/** O registro que o app do relógio guarda ou, entre parênteses, por que não veio. */
+suspend fun registroDoRelogio(contexto: Context): String = try {
+    val no = relogio(contexto, "mostrador_registro")
+    if (no == null) {
+        if (relogio(contexto) == null) "(não achei o relógio)" else "(o app do relógio é antigo e não guarda registro.\nPara atualizar, toque em Relógio conectado na tela inicial)"
+    } else resposta(contexto, "/mostrador/registro", 15_000) {
+        Wearable.getMessageClient(contexto).sendMessage(no.id, "/mostrador/ler-registro", null).await()
+    }?.decodeToString() ?: "(o relógio não respondeu)"
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    "(não veio: ${e.message})"
+}
+
 /** Manda o pacote e espera o relógio dizer o que aconteceu. */
 suspend fun enviar(contexto: Context, pacote: Pacote, passo: (Passo) -> Unit): String {
     passo(Passo.ENVIAR)
     val no = checkNotNull(relogio(contexto)) {
         "Não achei o relógio. Instale o app Molda nele e deixe o Bluetooth ligado."
     }
+    Registro.anotar("relógio por perto: ${no.isNearby}; arquivo de ${pacote.apk.length() / 1024} KB")
     try {
         val dados = resposta(contexto, "/mostrador/resultado", 90_000) {
             val canais = Wearable.getChannelClient(contexto)
@@ -148,10 +165,10 @@ suspend fun enviar(contexto: Context, pacote: Pacote, passo: (Passo) -> Unit): S
         val texto = checkNotNull(dados?.decodeToString()) {
             "O relógio não respondeu. Abra o app Molda nele e tente de novo."
         }
+        Registro.anotar("o relógio respondeu $texto")
         check(texto.startsWith("ok:")) { "O relógio recusou: ${texto.removePrefix("erro:")}" }
         return texto.removePrefix("ok:")
     } catch (e: ChannelIOException) {
-        Log.e("Mostrador", "envio de ${pacote.apk.length()} bytes", e)
         throw IOException("A conexão com o relógio caiu durante o envio (${pacote.apk.length() / 1024} KB, " +
             "motivo ${e.closeReason}). Deixe o relógio perto, com a tela acesa, e tente de novo.", e)
     }

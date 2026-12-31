@@ -1,6 +1,5 @@
 package dev.negri.mostrador.celular
 
-import android.util.Log
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -56,6 +55,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.negri.mostrador.Registro
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.atan2
@@ -184,7 +184,7 @@ fun ListaDeLugares(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.e("Mostrador", "copiar indicadores", e)
+                Registro.anotar("copiar indicadores", e)
                 "Não consegui copiar"
             }
         }
@@ -290,7 +290,7 @@ private fun Amostra(i: Indicador, tema: String, cor: String?, agora: Agora) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e("Mostrador", "amostra de ${i.id}", e)
+            Registro.anotar("amostra de ${i.id}", e)
         }
     }
     imagem?.let { Image(it, null, Modifier.fillMaxSize()) }
