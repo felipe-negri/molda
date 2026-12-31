@@ -119,8 +119,8 @@ const val SEM_RELOGIO_LIGADO = "Este celular não está ligado a um relógio ago
 /** O que dizer quando [relogio] não acha nenhum: as duas causas pedem consertos diferentes. */
 suspend fun porQueSemRelogio(contexto: Context): String =
     if (!temRelogioLigado(contexto)) SEM_RELOGIO_LIGADO
-    else "O relógio está ligado a este celular, mas o Molda não apareceu nele. Abra o Molda no relógio e tente de novo. " +
-        "Se ele não estiver lá, toque em Conectar relógio na tela inicial."
+    else "O relógio está ligado a este celular, mas não achei o Molda nele. Toque em Conectar relógio na tela inicial " +
+        "e instale, mesmo que ele já esteja lá: o das versões 2.2 a 2.5 não se anuncia para o celular."
 
 /** Faz [pedir] e espera a mensagem de resposta do relógio; nulo se ela não vem no prazo. */
 private suspend fun resposta(contexto: Context, caminho: String, prazo: Long, pedir: suspend () -> Unit): ByteArray? {

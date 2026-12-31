@@ -1,3 +1,5 @@
+import java.util.zip.ZipFile
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -75,6 +77,14 @@ val levarRelogio = tasks.register<Copy>("levarRelogio") {
     from(project(":relogio").layout.buildDirectory.file("outputs/apk/release/relogio-release.apk"))
     into("src/main/assets")
     rename { "relogio.apk" }
+    doLast {
+        // sem este anúncio o celular nunca acha o relógio, e quem enxuga os recursos já o jogou fora uma vez (2.2 a 2.5)
+        val recursos = ZipFile(outputs.files.asFileTree.first { it.name == "relogio.apk" })
+            .use { it.getInputStream(it.getEntry("resources.arsc")).readBytes().toString(Charsets.ISO_8859_1) }
+        listOf("android_wear_capabilities", "mostrador_relogio", "mostrador_indicadores", "mostrador_registro").forEach {
+            check(it in recursos) { "O app do relógio saiu sem $it" }
+        }
+    }
 }
 tasks.named("preBuild") { dependsOn(levarRelogio) }
 
