@@ -12,8 +12,8 @@ android {
         applicationId = "dev.negri.mostrador"
         minSdk = 36  // Watch Face Push
         targetSdk = 37
-        versionCode = 12
-        versionName = "2.10"
+        versionCode = 13
+        versionName = "2.11"
     }
     signingConfigs {
         // a chave de publicação fica fora do repositório: moldaChave, no gradle.properties do usuário, aponta para os dados dela
@@ -35,7 +35,7 @@ android {
             signingConfig = signingConfigs["debug"]  // os dois apps precisam da mesma chave, e esta toda máquina já tem
         }
         create("loja") {
-            versionCode = 1_000_000 + 12  // na loja, o do relógio não pode repetir o do celular
+            versionCode = 1_000_000 + defaultConfig.versionCode!!  // na loja, o do relógio não pode repetir o do celular
             signingConfig = signingConfigs.findByName("loja")
         }
     }

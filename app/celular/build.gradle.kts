@@ -15,8 +15,8 @@ android {
         applicationId = "dev.negri.mostrador"
         minSdk = 31
         targetSdk = 37
-        versionCode = 12
-        versionName = "2.10"
+        versionCode = 13
+        versionName = "2.11"
         // -PsoArm deixa o APK de entrega com metade do tamanho; x86_64 é só para o emulador
         ndk { abiFilters += if (project.hasProperty("soArm")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64") }
     }
@@ -39,7 +39,10 @@ android {
             isDefault = true
             signingConfig = signingConfigs["debug"]  // os dois apps precisam da mesma chave, e esta toda máquina já tem
         }
-        create("loja") { signingConfig = signingConfigs.findByName("loja") }
+        create("loja") {
+            versionCode = 500_000 + defaultConfig.versionCode!!  // maior que o do GitHub, para a loja atualizar quem veio de lá
+            signingConfig = signingConfigs.findByName("loja")
+        }
     }
     buildTypes {
         release {
@@ -104,7 +107,7 @@ val levarRelogio = tasks.register<Copy>("levarRelogio") {
         // sem este anúncio o celular nunca acha o relógio, e quem enxuga os recursos já o jogou fora uma vez (2.2 a 2.5)
         val recursos = ZipFile(outputs.files.asFileTree.first { it.name == "relogio.apk" })
             .use { it.getInputStream(it.getEntry("resources.arsc")).readBytes().toString(Charsets.ISO_8859_1) }
-        listOf("android_wear_capabilities", "mostrador_relogio", "mostrador_indicadores", "mostrador_registro", "mostrador_acordado", "mostrador_atualiza").forEach {
+        listOf("android_wear_capabilities", "mostrador_relogio", "mostrador_indicadores", "mostrador_registro", "mostrador_acordado", "mostrador_atualiza", "mostrador_chave").forEach {
             check(it in recursos) { "O app do relógio saiu sem $it" }
         }
     }

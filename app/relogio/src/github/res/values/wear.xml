@@ -6,5 +6,6 @@
         <item>mostrador_registro</item>
         <item>mostrador_acordado</item>
         <item>mostrador_atualiza</item>
+        <item>mostrador_chave</item>
     </string-array>
 </resources>

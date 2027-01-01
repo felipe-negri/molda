@@ -56,7 +56,7 @@ const val SE_JA_ESTA_LA = " Se ele já está lá, instale de novo: até a versã
 const val ATUALIZA = "mostrador_atualiza"
 
 /** O anúncio mais novo do app do relógio: quem não o tem está numa versão que vale atualizar. */
-const val ANUNCIO_ATUAL = ATUALIZA
+const val ANUNCIO_ATUAL = "mostrador_chave"  // 2.11: aceita a assinatura nova, a da Play Store
 
 /** Manda ao relógio a versão do app dele que vem dentro deste. Devolve o que dizer ao usuário. */
 suspend fun atualizarRelogio(contexto: Context, mandou: () -> Unit): String {

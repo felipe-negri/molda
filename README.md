@@ -50,6 +50,8 @@ Só entra aqui o que foi mesmo testado.
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.2 | Parear por código e atualizar o app pelo celular, instalar um mostrador, listar os indicadores do relógio |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.9 | Troca de arte ao acender a tela, com 12 artes, idas ao menu e tela escurecida (indicadores em todos os lugares: 2.0) |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.10 | O app do relógio atualizar a si mesmo, com a permissão ligada e desligada, e recusar arquivo estragado, de outro app ou mais antigo |
+| Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.11 | O app do relógio passar sozinho da 2.10 para a 2.11, com a assinatura nova |
+| Celular emulado, 1080 × 2340 | Android 16, API 36, com Google Play | 2.11 | Atualizar para a 2.11 e dela para a versão da Play Store, mantendo artes e coleções |
 | Celular emulado, 1080 × 2340 | Android 16, API 36, com Google Play | 2.2 | Criar arte com recorte automático, abrir o editor, criar coleção, montar, assinar e conferir o mostrador |
 
 Ainda **não** foram conferidos: o gasto de bateria de coleções grandes e relógios de outras marcas. Pelos requisitos, deve funcionar em qualquer relógio com Wear OS 6 ou mais novo. Se testar em outro aparelho, [conte como foi](https://github.com/felipe-negri/molda/issues/new) com o modelo e a versão do sistema, e ele entra na tabela.
@@ -58,7 +60,7 @@ Ainda **não** foram conferidos: o gasto de bateria de coleções grandes e rel�
 
 Você precisa de um celular com **Android 12 ou mais novo** (64 bits) e um relógio com **Wear OS 6 ou mais novo**, já pareado com ele.
 
-1. Baixe `molda-2.10.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
+1. Baixe `molda-2.11.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
 2. Deixe celular e relógio na mesma rede Wi-Fi.
 3. No relógio, abra **Configurações → Sobre o relógio → Informações de software** e toque 5 vezes em **Versão do software**.
 4. Volte para **Configurações → Opções do desenvolvedor** e ligue a **Depuração por Wi-Fi**.
@@ -73,7 +75,7 @@ O Google Play Protect pode avisar que não conhece o app, porque ele não vem da
 
 ```sh
 adb connect IP_DO_RELOGIO:PORTA
-adb install -r molda-relogio-2.10.apk
+adb install -r molda-relogio-2.11.apk
 adb shell pm grant dev.negri.mostrador com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE
 adb shell appops set dev.negri.mostrador REQUEST_INSTALL_PACKAGES allow
 ```
@@ -132,7 +134,7 @@ O app sai em `app/celular/build/outputs/apk/github/release/`, já com o do reló
 
 Há duas versões do mesmo app. A `github` é a desta página. A `loja` (`bundleLojaRelease`) é para a Play Store: não se atualiza sozinha nem instala nada no relógio, porque a loja faz isso. Ela só sai assinada se a propriedade `moldaChave` do Gradle apontar para um arquivo com `arquivo` e `senha` da chave.
 
-Os dois apps precisam da mesma assinatura, e o build usa a chave de depuração da sua máquina. Por isso um app compilado por você não atualiza o que foi baixado daqui: é preciso desinstalar antes, e isso apaga as artes salvas.
+Os dois apps precisam da mesma assinatura, e o build usa a chave de depuração da sua máquina. As versões desta página saem do [`app/entrega.sh`](app/entrega.sh), que assina com a chave antiga e a nova: assim elas atualizam quem já usa o Molda, e a versão da Play Store pode ser instalada por cima. Um app compilado por você não atualiza o que foi baixado daqui: é preciso desinstalar antes, e isso apaga as artes salvas.
 
 ## Contribuir
 
