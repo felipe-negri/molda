@@ -103,14 +103,7 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
     var instalando by remember { mutableStateOf(false) }
     var registro by remember { mutableStateOf(false) }
     var vez by remember { mutableIntStateOf(0) }
-    var novidade by remember { mutableStateOf<Versao?>(null) }
-    var baixando by remember { mutableStateOf<Job?>(null) }
-    var baixado by remember { mutableIntStateOf(0) }
-
-    LifecycleResumeEffect(Unit) {
-        val busca = escopo.launch { novidade = versaoNova(contexto) }
-        onPauseOrDispose { busca.cancel() }
-    }
+    val novidade = cartaoNovidade { erro = it }
 
     LaunchedEffect(instalando) {
         // depois de instalar, o relógio leva uns segundos para se anunciar
@@ -118,7 +111,7 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
         repeat(10) { volta ->
             conectado = runCatching { relogio(contexto)?.displayName }.getOrNull()
             // o anúncio mais novo do relógio: quem não o tem está numa versão que vale atualizar
-            val atual = runCatching { relogio(contexto, ATUALIZA) }.getOrNull() != null
+            val atual = runCatching { relogio(contexto, ANUNCIO_ATUAL) }.getOrNull() != null
             falta = faltaNoRelogio(conectado != null, atual, volta >= 2 && temRelogioLigado(contexto))
             procurou = true
             if (!buscou && runCatching { relogio(contexto, "mostrador_indicadores") }.getOrNull() != null) {
@@ -167,35 +160,7 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
                 Conexao(conectado, procurou) { instalando = true }
             }
         }
-        novidade?.let { versao ->
-            inteira("novidade") {
-                Column(Modifier.fillMaxWidth().background(Painel, RoundedCornerShape(22.dp)).padding(16.dp),
-                    Arrangement.spacedBy(12.dp)) {
-                    Text("Saiu o Molda ${versao.numero}", style = MaterialTheme.typography.titleMedium)
-                    Text("São ${versao.bytes / 1_000_000} MB. Suas artes e coleções ficam.", color = Suave)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Botao(if (baixando == null) "Atualizar" else "Baixando $baixado%", {
-                            baixado = 0
-                            baixando = escopo.launch {
-                                try {
-                                    instalarVersao(contexto, versao) { baixado = it }
-                                } catch (e: CancellationException) {
-                                    throw e
-                                } catch (e: Exception) {
-                                    Registro.anotar("atualizar o app", e)
-                                    erro = if (e is IOException) "Não consegui baixar a versão nova. Confira a internet e tente de novo."
-                                        else "Não consegui atualizar: ${e.message}"
-                                } finally {
-                                    baixando = null
-                                }
-                            }
-                        }, Modifier.weight(1f), ligado = baixando == null)
-                        if (baixando == null) Botao("Depois", { adiarVersao(contexto); novidade = null }, Modifier.weight(1f), secundario = true)
-                        else Botao("Cancelar", { baixando?.cancel() }, Modifier.weight(1f), secundario = true)
-                    }
-                }
-            }
-        }
+        novidade?.let { inteira("novidade", it) }
         falta?.let { texto -> inteira("falta") {
             Column(Modifier.fillMaxWidth().background(Painel, RoundedCornerShape(22.dp)).padding(16.dp),
                 Arrangement.spacedBy(12.dp)) {

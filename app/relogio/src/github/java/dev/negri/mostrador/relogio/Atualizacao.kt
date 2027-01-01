@@ -6,12 +6,26 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageInstaller.SessionParams
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.wear.compose.material3.Button
+import androidx.wear.compose.material3.ButtonDefaults
+import androidx.wear.compose.material3.Text
 import com.google.android.gms.tasks.Tasks
 import com.google.android.gms.wearable.Wearable
 import dev.negri.mostrador.Registro
 import java.io.File
 import kotlin.concurrent.thread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /** A versão nova deste app que o celular mandou e ainda não foi instalada. */
 fun versaoRecebida(contexto: Context) = File(contexto.filesDir, "versao.apk")
@@ -36,6 +50,33 @@ fun atualizar(contexto: Context) {
         }
         sessao.commit(PendingIntent.getBroadcast(contexto, 0, Intent(contexto, Atualizacao::class.java),
             PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT).intentSender)
+    }
+}
+
+/** Na tela do app: o botão para instalar a versão que chegou. */
+@Composable
+fun VersaoNova() {
+    val contexto = LocalContext.current
+    val escopo = rememberCoroutineScope()
+    var nova by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        nova = versaoRecebida(contexto).exists()
+        onPauseOrDispose { }
+    }
+    if (versaoFalhou.value) Text("A atualização não deu certo. Mande de novo pelo celular.", textAlign = TextAlign.Center)
+    else if (nova) {
+        Text("Chegou uma versão nova do Molda.", textAlign = TextAlign.Center)
+        Button(
+            onClick = {
+                escopo.launch(Dispatchers.IO) {
+                    runCatching { atualizar(contexto) }.onFailure {
+                        Registro.anotar("atualizar o app", it)
+                        versaoFalhou.value = true
+                    }
+                }
+            },
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFA45C), contentColor = Color(0xFF0B0C10)),
+        ) { Text("Atualizar") }
     }
 }
 

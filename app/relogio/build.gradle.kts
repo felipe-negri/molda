@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -13,12 +15,35 @@ android {
         versionCode = 12
         versionName = "2.10"
     }
+    signingConfigs {
+        // a chave de publicação fica fora do repositório: moldaChave, no gradle.properties do usuário, aponta para os dados dela
+        providers.gradleProperty("moldaChave").orNull?.let { caminho ->
+            val dados = Properties().apply { file(caminho).inputStream().use(::load) }
+            create("loja") {
+                storeFile = file(dados.getProperty("arquivo"))
+                storePassword = dados.getProperty("senha")
+                keyAlias = "molda"
+                keyPassword = dados.getProperty("senha")
+            }
+        }
+    }
+    // github: se atualiza sozinho e instala o app do relógio; loja: deixa isso com a Play Store, que proíbe as duas coisas
+    flavorDimensions += "canal"
+    productFlavors {
+        create("github") {
+            isDefault = true
+            signingConfig = signingConfigs["debug"]  // os dois apps precisam da mesma chave, e esta toda máquina já tem
+        }
+        create("loja") {
+            versionCode = 1_000_000 + 12  // na loja, o do relógio não pode repetir o do celular
+            signingConfig = signingConfigs.findByName("loja")
+        }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "regras.pro")
-            signingConfig = signingConfigs["debug"]
         }
     }
     buildFeatures { compose = true }

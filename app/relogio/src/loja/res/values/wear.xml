@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string-array name="android_wear_capabilities">
+        <item>mostrador_relogio</item>
+        <item>mostrador_indicadores</item>
+        <item>mostrador_registro</item>
+        <item>mostrador_acordado</item>
+    </string-array>
+</resources>

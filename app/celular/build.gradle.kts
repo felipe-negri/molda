@@ -1,3 +1,4 @@
+import java.util.Properties
 import java.util.zip.ZipFile
 
 plugins {
@@ -19,12 +20,32 @@ android {
         // -PsoArm deixa o APK de entrega com metade do tamanho; x86_64 é só para o emulador
         ndk { abiFilters += if (project.hasProperty("soArm")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64") }
     }
+    signingConfigs {
+        // a chave de publicação fica fora do repositório: moldaChave, no gradle.properties do usuário, aponta para os dados dela
+        providers.gradleProperty("moldaChave").orNull?.let { caminho ->
+            val dados = Properties().apply { file(caminho).inputStream().use(::load) }
+            create("loja") {
+                storeFile = file(dados.getProperty("arquivo"))
+                storePassword = dados.getProperty("senha")
+                keyAlias = "molda"
+                keyPassword = dados.getProperty("senha")
+            }
+        }
+    }
+    // github: se atualiza sozinho e instala o app do relógio; loja: deixa isso com a Play Store, que proíbe as duas coisas
+    flavorDimensions += "canal"
+    productFlavors {
+        create("github") {
+            isDefault = true
+            signingConfig = signingConfigs["debug"]  // os dois apps precisam da mesma chave, e esta toda máquina já tem
+        }
+        create("loja") { signingConfig = signingConfigs.findByName("loja") }
+    }
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "regras.pro")
-            signingConfig = signingConfigs["debug"]  // os dois apps precisam da mesma chave, e esta toda máquina já tem
         }
     }
     buildFeatures { compose = true }
@@ -62,20 +83,22 @@ dependencies {
     implementation("com.google.android.gms:play-services-mlkit-subject-segmentation:16.0.0-beta1")
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
     implementation("com.android.tools.build:apksig:9.2.1")
-    implementation("com.flyfishxu:kadb:2.2.0")       // ADB por Wi-Fi: instala o app no relógio
-    implementation("com.flyfishxu:kadb-mdns:2.1.4")  // acha o relógio na rede
+    "githubImplementation"("com.flyfishxu:kadb:2.2.0")       // ADB por Wi-Fi: instala o app no relógio
+    "githubImplementation"("com.flyfishxu:kadb-mdns:2.1.4")  // acha o relógio na rede
     implementation("com.google.android.wearable.watchface.validator:validator-push-android:1.0.0-alpha09")
+    "lojaImplementation"("androidx.wear:wear-remote-interactions:1.2.0")  // abre a Play Store no relógio
+    "lojaImplementation"("org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.11.0")
     testImplementation("junit:junit:4.13.2")
 }
 
 // o Guava que o validador traz já tem essa classe
 configurations.configureEach { exclude(group = "com.google.guava", module = "listenablefuture") }
 
-// o app do relógio viaja dentro do app do celular, que o instala
+// na versão do GitHub, o app do relógio viaja dentro do app do celular, que o instala
 val levarRelogio = tasks.register<Copy>("levarRelogio") {
-    dependsOn(":relogio:assembleRelease")
-    from(project(":relogio").layout.buildDirectory.file("outputs/apk/release/relogio-release.apk"))
-    into("src/main/assets")
+    dependsOn(":relogio:assembleGithubRelease")
+    from(project(":relogio").layout.buildDirectory.file("outputs/apk/github/release/relogio-github-release.apk"))
+    into("src/github/assets")
     rename { "relogio.apk" }
     doLast {
         // sem este anúncio o celular nunca acha o relógio, e quem enxuga os recursos já o jogou fora uma vez (2.2 a 2.5)
@@ -86,7 +109,7 @@ val levarRelogio = tasks.register<Copy>("levarRelogio") {
         }
     }
 }
-tasks.named("preBuild") { dependsOn(levarRelogio) }
+tasks.matching { it.name.matches(Regex("preGithub(Debug|Release)Build")) }.configureEach { dependsOn(levarRelogio) }
 
 // o NumPy traz os próprios testes e as ferramentas de Fortran, que o app nunca usa
 tasks.matching { it.name.matches(Regex("install.*PythonRequirements")) }.configureEach {

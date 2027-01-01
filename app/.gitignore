@@ -2,5 +2,5 @@
 build/
 */build/
 local.properties
-celular/src/main/assets/*.apk
+celular/src/*/assets/*.apk
 .kotlin/

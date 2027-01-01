@@ -2,9 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-feature android:name="android.hardware.type.watch" />
     <uses-permission android:name="com.google.wear.permission.PUSH_WATCH_FACES" />
-    <!-- só para atualizar a si mesmo, com o APK que o celular manda -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE" />
 
     <!-- para listar os indicadores que os apps do relógio oferecem -->
@@ -28,7 +25,6 @@
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
                 <data android:scheme="wear" android:host="*" android:pathPrefix="/mostrador/apk" />
-                <data android:scheme="wear" android:host="*" android:path="/mostrador/versao" />
             </intent-filter>
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
@@ -36,9 +32,6 @@
                 <data android:scheme="wear" android:host="*" android:path="/mostrador/ler-registro" />
             </intent-filter>
         </service>
-        <receiver android:name=".Atualizacao" android:exported="false">
-            <intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter>
-        </receiver>
         <!-- não deixa o Android congelar o app no meio de um envio -->
         <service android:name="dev.negri.mostrador.Acordado" android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>

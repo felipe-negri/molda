@@ -9,6 +9,6 @@ class FaltaNoRelogioTest {
         assertNull(faltaNoRelogio(achou = true, atual = true, ligado = true))
         assertNull(faltaNoRelogio(achou = false, atual = false, ligado = false))
         assertTrue("atualizado" in faltaNoRelogio(achou = true, atual = false, ligado = true)!!)
-        assertTrue("instale de novo" in faltaNoRelogio(achou = false, atual = false, ligado = true)!!)
+        assertTrue("não achei o Molda" in faltaNoRelogio(achou = false, atual = false, ligado = true)!!)
     }
 }

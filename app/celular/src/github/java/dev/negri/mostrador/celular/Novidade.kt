@@ -3,15 +3,38 @@ package dev.negri.mostrador.celular
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.core.content.edit
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import dev.negri.mostrador.Registro
 import java.io.File
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -97,6 +120,49 @@ private fun consultar(): Versao {
         return Versao(numero, apk.getString("browser_download_url"), apk.getLong("size"))
     } finally {
         conexao.disconnect()
+    }
+}
+
+/** O cartão da tela inicial que oferece a versão nova, ou nulo se não há o que oferecer. */
+@Composable
+fun cartaoNovidade(falhou: (String) -> Unit): (@Composable () -> Unit)? {
+    val contexto = LocalContext.current
+    val escopo = rememberCoroutineScope()
+    var novidade by remember { mutableStateOf<Versao?>(null) }
+    var baixando by remember { mutableStateOf<Job?>(null) }
+    var baixado by remember { mutableIntStateOf(0) }
+
+    LifecycleResumeEffect(Unit) {
+        val busca = escopo.launch { novidade = versaoNova(contexto) }
+        onPauseOrDispose { busca.cancel() }
+    }
+    val versao = novidade ?: return null
+    return {
+        Column(Modifier.fillMaxWidth().background(Painel, RoundedCornerShape(22.dp)).padding(16.dp),
+            Arrangement.spacedBy(12.dp)) {
+            Text("Saiu o Molda ${versao.numero}", style = MaterialTheme.typography.titleMedium)
+            Text("São ${versao.bytes / 1_000_000} MB. Suas artes e coleções ficam.", color = Suave)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Botao(if (baixando == null) "Atualizar" else "Baixando $baixado%", {
+                    baixado = 0
+                    baixando = escopo.launch {
+                        try {
+                            instalarVersao(contexto, versao) { baixado = it }
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Registro.anotar("atualizar o app", e)
+                            falhou(if (e is IOException) "Não consegui baixar a versão nova. Confira a internet e tente de novo."
+                                else "Não consegui atualizar: ${e.message}")
+                        } finally {
+                            baixando = null
+                        }
+                    }
+                }, Modifier.weight(1f), ligado = baixando == null)
+                if (baixando == null) Botao("Depois", { adiarVersao(contexto); novidade = null }, Modifier.weight(1f), secundario = true)
+                else Botao("Cancelar", { baixando?.cancel() }, Modifier.weight(1f), secundario = true)
+            }
+        }
     }
 }
 

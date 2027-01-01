@@ -49,3 +49,22 @@ suspend fun instalarNoRelogio(contexto: Context, host: String, porta: Int) = wit
     }
     apk.delete()
 }
+
+const val SE_JA_ESTA_LA = " Se ele já está lá, instale de novo: até a versão 2.5, ele não se anunciava para o celular."
+
+/** Anunciada pelo app do relógio que aceita versão nova mandada pelo celular (2.10 em diante). */
+const val ATUALIZA = "mostrador_atualiza"
+
+/** O anúncio mais novo do app do relógio: quem não o tem está numa versão que vale atualizar. */
+const val ANUNCIO_ATUAL = ATUALIZA
+
+/** Manda ao relógio a versão do app dele que vem dentro deste. Devolve o que dizer ao usuário. */
+suspend fun atualizarRelogio(contexto: Context, mandou: () -> Unit): String {
+    val no = relogio(contexto, ATUALIZA) ?: error(porQueSemRelogio(contexto))
+    val apk = appDoRelogio(contexto)
+    val texto = mandar(contexto, no, "/mostrador/versao", "", apk, "/mostrador/atualizado", mandou)
+    apk.delete()
+    check(!texto.startsWith("erro:")) { "O relógio recusou: ${texto.removePrefix("erro:")}" }
+    return if (texto == "confirmar") "O relógio recebeu a versão nova. Abra o Molda nele, toque em Atualizar e confirme."
+    else "O relógio está com o Molda ${texto.removePrefix("ok:")}."
+}

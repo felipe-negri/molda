@@ -45,8 +45,8 @@ Só entra aqui o que foi mesmo testado.
 
 | Aparelho | Sistema | Versão do Molda | O que foi testado |
 |---|---|---|---|
-| **Galaxy Watch 9** (SM-L345F), relógio real | Wear OS, API 37 | 2.7 | Atualizar o app pelo celular, receber mostradores (trocar de arte ao acender a tela: 2.2) |
-| **Galaxy S26 Ultra**, celular real | Android 17, API 37 | 2.7 | Atualizar o app mantendo as artes, instalar o app no Galaxy Watch 9 e enviar mostradores para ele |
+| **Galaxy Watch 9** (SM-L345F), relógio real | Wear OS, API 37 | 2.10 | Atualizar o app direto pelo celular, receber mostradores (trocar de arte ao acender a tela: 2.2) |
+| **Galaxy S26 Ultra**, celular real | Android 17, API 37 | 2.10 | Atualizar o app mantendo as artes, atualizar o app do Galaxy Watch 9 e enviar mostradores para ele |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.2 | Parear por código e atualizar o app pelo celular, instalar um mostrador, listar os indicadores do relógio |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.9 | Troca de arte ao acender a tela, com 12 artes, idas ao menu e tela escurecida (indicadores em todos os lugares: 2.0) |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.10 | O app do relógio atualizar a si mesmo, com a permissão ligada e desligada, e recusar arquivo estragado, de outro app ou mais antigo |
@@ -124,17 +124,23 @@ export JAVA_HOME=/caminho/do/jdk-17 ANDROID_HOME=/caminho/do/Android/Sdk
 uv python install 3.13               # o Chaquopy usa o python3.13 do PATH
 uv run python app/molde.py           # gera o mostrador molde
 uv run pytest                        # testes do motor
-cd app && ./gradlew assembleRelease -PsoArm
-./gradlew testDebugUnitTest          # testes do app
+cd app && ./gradlew assembleGithubRelease -PsoArm
+./gradlew testGithubDebugUnitTest    # testes do app
 ```
 
-O app sai em `app/celular/build/outputs/apk/release/`, já com o do relógio dentro. Sem `-PsoArm` ele também roda no emulador, mas fica maior. Não junte `clean` e `assembleRelease` no mesmo comando: o `clean` apaga um arquivo que o Chaquopy acabou de criar.
+O app sai em `app/celular/build/outputs/apk/github/release/`, já com o do relógio dentro. Sem `-PsoArm` ele também roda no emulador, mas fica maior. Não junte `clean` e `assembleGithubRelease` no mesmo comando: o `clean` apaga um arquivo que o Chaquopy acabou de criar.
+
+Há duas versões do mesmo app. A `github` é a desta página. A `loja` (`bundleLojaRelease`) é para a Play Store: não se atualiza sozinha nem instala nada no relógio, porque a loja faz isso. Ela só sai assinada se a propriedade `moldaChave` do Gradle apontar para um arquivo com `arquivo` e `senha` da chave.
 
 Os dois apps precisam da mesma assinatura, e o build usa a chave de depuração da sua máquina. Por isso um app compilado por você não atualiza o que foi baixado daqui: é preciso desinstalar antes, e isso apaga as artes salvas.
 
 ## Contribuir
 
 Relatos de teste em outros relógios são o que mais ajuda agora. Para problemas, abra uma [issue](https://github.com/felipe-negri/molda/issues) com o registro e, se possível, a imagem usada. O registro fica no fim da tela inicial, em **Ver o registro → Exportar**. Ele já diz o modelo dos aparelhos e pode ter o endereço deles na sua rede: confira antes de anexar.
+
+## Privacidade
+
+As imagens são tratadas no próprio celular e só vão para o seu relógio. Veja a [política de privacidade](PRIVACIDADE.md).
 
 ## Licença e créditos
 

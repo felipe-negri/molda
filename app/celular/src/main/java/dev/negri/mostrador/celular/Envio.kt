@@ -99,9 +99,6 @@ private fun assinar(entrada: File, saida: File) {
         .setV2SigningEnabled(true).setV3SigningEnabled(true).build().sign()
 }
 
-/** Anunciada pelo app do relógio que aceita versão nova mandada pelo celular (2.10 em diante). */
-const val ATUALIZA = "mostrador_atualiza"
-
 /** O relógio ao alcance que tem o app (ou, com outra capacidade, uma versão dele que a oferece). */
 suspend fun relogio(contexto: Context, capacidade: String = "mostrador_relogio"): Node? {
     val nos = try {
@@ -128,8 +125,7 @@ const val SEM_RELOGIO_LIGADO = "Este celular não está ligado a um relógio ago
 internal fun faltaNoRelogio(achou: Boolean, atual: Boolean, ligado: Boolean): String? = when {
     atual -> null
     achou -> "O app do relógio precisa ser atualizado."
-    ligado -> "Seu relógio está ligado a este celular, mas não achei o Molda nele. Se ele já está lá, instale de novo: " +
-        "até a versão 2.5, ele não se anunciava para o celular."
+    ligado -> "Seu relógio está ligado a este celular, mas não achei o Molda nele.$SE_JA_ESTA_LA"
     else -> null
 }
 
@@ -137,7 +133,7 @@ internal fun faltaNoRelogio(achou: Boolean, atual: Boolean, ligado: Boolean): St
 suspend fun porQueSemRelogio(contexto: Context): String =
     if (!temRelogioLigado(contexto)) SEM_RELOGIO_LIGADO
     else "O relógio está ligado a este celular, mas não achei o Molda nele. Toque em Conectar relógio na tela inicial " +
-        "e instale, mesmo que ele já esteja lá: o das versões 2.2 a 2.5 não se anuncia para o celular."
+        "e instale.$SE_JA_ESTA_LA"
 
 /** Faz [pedir] e espera a mensagem de resposta do relógio; nulo se ela não vem no prazo. */
 private suspend fun resposta(contexto: Context, caminho: String, prazo: Long, pedir: suspend () -> Unit): ByteArray? {
@@ -186,19 +182,8 @@ suspend fun enviar(contexto: Context, pacote: Pacote, passo: (Passo) -> Unit): S
     return texto.removePrefix("ok:")
 }
 
-/** Manda ao relógio a versão do app dele que vem dentro deste. Devolve o que dizer ao usuário. */
-suspend fun atualizarRelogio(contexto: Context, mandou: () -> Unit): String {
-    val no = relogio(contexto, ATUALIZA) ?: error(porQueSemRelogio(contexto))
-    val apk = appDoRelogio(contexto)
-    val texto = mandar(contexto, no, "/mostrador/versao", "", apk, "/mostrador/atualizado", mandou)
-    apk.delete()
-    check(!texto.startsWith("erro:")) { "O relógio recusou: ${texto.removePrefix("erro:")}" }
-    return if (texto == "confirmar") "O relógio recebeu a versão nova. Abra o Molda nele, toque em Atualizar e confirme."
-    else "O relógio está com o Molda ${texto.removePrefix("ok:")}."
-}
-
 /** Manda [comeco] e [arquivo] pelo canal [caminho] e espera a mensagem [volta]. */
-private suspend fun mandar(contexto: Context, no: Node, caminho: String, comeco: String, arquivo: File, volta: String,
+internal suspend fun mandar(contexto: Context, no: Node, caminho: String, comeco: String, arquivo: File, volta: String,
     mandou: () -> Unit): String {
     try {
         val dados = acordado(contexto) { resposta(contexto, volta, 90_000) {

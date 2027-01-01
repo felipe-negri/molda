@@ -1,14 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- para instalar o app no relógio pela rede Wi-Fi e ver se há versão nova no GitHub -->
-    <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
-    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
-
-    <!-- para o app se atualizar sem passar pelo navegador -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
-
     <application android:name=".Aplicativo" android:label="Molda"
         android:icon="@mipmap/icone" android:allowBackup="false"
         android:theme="@android:style/Theme.Material.NoActionBar">
@@ -20,7 +11,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <!-- para compartilhar o registro e entregar a versão baixada ao instalador do Android -->
+        <!-- para compartilhar o registro e, na versão do GitHub, entregar a versão baixada ao instalador do Android -->
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.arquivos"
             android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/arquivos" />
