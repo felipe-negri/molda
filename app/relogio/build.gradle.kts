@@ -10,8 +10,8 @@ android {
         applicationId = "dev.negri.mostrador"
         minSdk = 36  // Watch Face Push
         targetSdk = 37
-        versionCode = 11
-        versionName = "2.9"
+        versionCode = 12
+        versionName = "2.10"
     }
     buildTypes {
         release {

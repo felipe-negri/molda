@@ -49,6 +49,7 @@ Só entra aqui o que foi mesmo testado.
 | **Galaxy S26 Ultra**, celular real | Android 17, API 37 | 2.7 | Atualizar o app mantendo as artes, instalar o app no Galaxy Watch 9 e enviar mostradores para ele |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.2 | Parear por código e atualizar o app pelo celular, instalar um mostrador, listar os indicadores do relógio |
 | Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.9 | Troca de arte ao acender a tela, com 12 artes, idas ao menu e tela escurecida (indicadores em todos os lugares: 2.0) |
+| Relógio emulado, redondo, 480 × 480 | Wear OS 7, API 37 | 2.10 | O app do relógio atualizar a si mesmo, com a permissão ligada e desligada, e recusar arquivo estragado, de outro app ou mais antigo |
 | Celular emulado, 1080 × 2340 | Android 16, API 36, com Google Play | 2.2 | Criar arte com recorte automático, abrir o editor, criar coleção, montar, assinar e conferir o mostrador |
 
 Ainda **não** foram conferidos: o gasto de bateria de coleções grandes e relógios de outras marcas. Pelos requisitos, deve funcionar em qualquer relógio com Wear OS 6 ou mais novo. Se testar em outro aparelho, [conte como foi](https://github.com/felipe-negri/molda/issues/new) com o modelo e a versão do sistema, e ele entra na tabela.
@@ -57,12 +58,14 @@ Ainda **não** foram conferidos: o gasto de bateria de coleções grandes e rel�
 
 Você precisa de um celular com **Android 12 ou mais novo** (64 bits) e um relógio com **Wear OS 6 ou mais novo**, já pareado com ele.
 
-1. Baixe `molda-2.9.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
+1. Baixe `molda-2.10.apk` na [página de versões](https://github.com/felipe-negri/molda/releases/latest), abra no celular e autorize a instalação.
 2. Deixe celular e relógio na mesma rede Wi-Fi.
 3. No relógio, abra **Configurações → Sobre o relógio → Informações de software** e toque 5 vezes em **Versão do software**.
 4. Volte para **Configurações → Opções do desenvolvedor** e ligue a **Depuração por Wi-Fi**.
 5. No relógio, toque em **Parear novo dispositivo**. No Molda, toque em **Conectar relógio** e digite o código de 6 números.
 6. Pronto. O app do relógio vai dentro do app do celular, que o instala. Pode desligar a depuração por Wi-Fi.
+
+**A depuração só é usada uma vez.** A partir da 2.10, as versões novas do app do relógio vão direto do celular: toque em **Atualizar o relógio** quando a tela inicial avisar. Para isso, a instalação autoriza o Molda do relógio a instalar apps, e ele só usa essa permissão para se atualizar. Se o relógio pedir confirmação, abra o Molda nele e toque em **Atualizar**.
 
 O Google Play Protect pode avisar que não conhece o app, porque ele não vem da loja. Na primeira imagem, o celular baixa pelo Google Play o modelo que faz o recorte.
 
@@ -70,8 +73,9 @@ O Google Play Protect pode avisar que não conhece o app, porque ele não vem da
 
 ```sh
 adb connect IP_DO_RELOGIO:PORTA
-adb install -r molda-relogio-2.9.apk
+adb install -r molda-relogio-2.10.apk
 adb shell pm grant dev.negri.mostrador com.google.wear.permission.SET_PUSHED_WATCH_FACE_AS_ACTIVE
+adb shell appops set dev.negri.mostrador REQUEST_INSTALL_PACKAGES allow
 ```
 
 </details>
@@ -108,7 +112,7 @@ imagem ─► recorte (ML Kit) ─► encaixe da hora (Python) ─► mostrador 
 | [`android/`](android) | O projeto do mostrador vazio que serve de molde. O celular só troca os arquivos dentro dele. |
 | [`tests/`](tests) | Os testes do motor. |
 
-O mostrador é só dados (XML e imagens), sem código rodando no relógio. Ele é assinado com uma chave criada no próprio celular e conferido pelo validador do Google antes do envio. O app do relógio é instalado pelo protocolo ADB por Wi-Fi, e o Molda recusa qualquer aparelho que não seja um relógio.
+O mostrador é só dados (XML e imagens), sem código rodando no relógio. Ele é assinado com uma chave criada no próprio celular e conferido pelo validador do Google antes do envio. O app do relógio é instalado pelo protocolo ADB por Wi-Fi, e o Molda recusa qualquer aparelho que não seja um relógio. Depois disso, o app do relógio se atualiza com o arquivo que o celular manda, e o Android só aceita outro Molda com a mesma assinatura.
 
 ## Compilar
 

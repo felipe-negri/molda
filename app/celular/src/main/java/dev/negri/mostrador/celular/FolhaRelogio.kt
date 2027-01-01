@@ -53,9 +53,67 @@ private fun endereco(texto: String): Pair<String, Int>? {
     return texto.substringBeforeLast(':').trim() to porta
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Põe ou atualiza o app do relógio: direto, se ele já sabe se atualizar; senão, pela depuração por Wi-Fi. */
 @Composable
 fun FolhaRelogio(atualizar: Boolean = false, fechar: () -> Unit) {
+    val contexto = LocalContext.current
+    var direto by remember { mutableStateOf(if (atualizar) null else false) }
+    LaunchedEffect(Unit) { if (direto == null) direto = runCatching { relogio(contexto, ATUALIZA) }.getOrNull() != null }
+    when (direto) {
+        true -> FolhaDireta({ direto = false }, fechar)
+        false -> FolhaDepuracao(atualizar, fechar)
+        null -> Unit
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FolhaDireta(porDepuracao: () -> Unit, fechar: () -> Unit) {
+    val contexto = LocalContext.current
+    val escopo = rememberCoroutineScope()
+    var andamento by remember { mutableStateOf<String?>(null) }
+    var erro by remember { mutableStateOf<String?>(null) }
+    var pronto by remember { mutableStateOf<String?>(null) }
+
+    fun atualizar() = escopo.launch {
+        erro = null
+        andamento = "Enviando para o relógio"
+        try {
+            pronto = atualizarRelogio(contexto) { andamento = "Instalando no relógio" }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Registro.anotar("atualizar o relógio", e)
+            erro = e.message ?: e.javaClass.simpleName
+        }
+        andamento = null
+    }
+
+    ModalBottomSheet(onDismissRequest = fechar, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Atualizar o relógio", style = MaterialTheme.typography.titleLarge)
+            Text(pronto ?: "O celular manda a versão nova direto para o relógio. Deixe os dois por perto. " +
+                "Se o relógio perguntar, confirme nele.")
+            andamento?.let {
+                Text(it)
+                LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            erro?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            if (pronto != null) Button(fechar, Modifier.fillMaxWidth()) { Text("Fechar") }
+            else {
+                Button({ atualizar() }, Modifier.fillMaxWidth(), enabled = andamento == null) { Text("Atualizar") }
+                if (erro != null) TextButton(porDepuracao) { Text("Instalar pela depuração por Wi-Fi") }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FolhaDepuracao(atualizar: Boolean, fechar: () -> Unit) {
     val contexto = LocalContext.current
     val escopo = rememberCoroutineScope()
     val busca = remember { KadbMdnsAndroid(contexto) }
@@ -144,6 +202,8 @@ fun FolhaRelogio(atualizar: Boolean = false, fechar: () -> Unit) {
             Text("1. Configurações, Sobre o relógio, Informações de software: toque 5 vezes em Versão do software.\n" +
                 "2. Volte para Configurações, Opções do desenvolvedor, e ligue Depuração por Wi-Fi.\n" +
                 "3. Toque em Parear novo dispositivo e digite aqui o código de 6 números.")
+            Text("Só é preciso uma vez: o Molda do relógio fica autorizado a se atualizar, e as próximas versões vão direto do celular.",
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 when {
                     !liberado -> "Sem autorização para usar a rede local."

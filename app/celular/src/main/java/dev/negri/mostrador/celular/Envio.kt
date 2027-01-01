@@ -99,6 +99,9 @@ private fun assinar(entrada: File, saida: File) {
         .setV2SigningEnabled(true).setV3SigningEnabled(true).build().sign()
 }
 
+/** Anunciada pelo app do relógio que aceita versão nova mandada pelo celular (2.10 em diante). */
+const val ATUALIZA = "mostrador_atualiza"
+
 /** O relógio ao alcance que tem o app (ou, com outra capacidade, uma versão dele que a oferece). */
 suspend fun relogio(contexto: Context, capacidade: String = "mostrador_relogio"): Node? {
     val nos = try {
@@ -178,26 +181,44 @@ suspend fun enviar(contexto: Context, pacote: Pacote, passo: (Passo) -> Unit): S
     passo(Passo.ENVIAR)
     val no = relogio(contexto) ?: error(porQueSemRelogio(contexto))
     Registro.anotar("relógio por perto: ${no.isNearby}; arquivo de ${pacote.apk.length() / 1024} KB")
+    val texto = mandar(contexto, no, "/mostrador/apk", "${pacote.token}\n", pacote.apk, "/mostrador/resultado") { passo(Passo.INSTALAR) }
+    check(texto.startsWith("ok:")) { "O relógio recusou: ${texto.removePrefix("erro:")}" }
+    return texto.removePrefix("ok:")
+}
+
+/** Manda ao relógio a versão do app dele que vem dentro deste. Devolve o que dizer ao usuário. */
+suspend fun atualizarRelogio(contexto: Context, mandou: () -> Unit): String {
+    val no = relogio(contexto, ATUALIZA) ?: error(porQueSemRelogio(contexto))
+    val apk = appDoRelogio(contexto)
+    val texto = mandar(contexto, no, "/mostrador/versao", "", apk, "/mostrador/atualizado", mandou)
+    apk.delete()
+    check(!texto.startsWith("erro:")) { "O relógio recusou: ${texto.removePrefix("erro:")}" }
+    return if (texto == "confirmar") "O relógio recebeu a versão nova. Abra o Molda nele, toque em Atualizar e confirme."
+    else "O relógio está com o Molda ${texto.removePrefix("ok:")}."
+}
+
+/** Manda [comeco] e [arquivo] pelo canal [caminho] e espera a mensagem [volta]. */
+private suspend fun mandar(contexto: Context, no: Node, caminho: String, comeco: String, arquivo: File, volta: String,
+    mandou: () -> Unit): String {
     try {
-        val dados = acordado(contexto) { resposta(contexto, "/mostrador/resultado", 90_000) {
+        val dados = acordado(contexto) { resposta(contexto, volta, 90_000) {
             val canais = Wearable.getChannelClient(contexto)
-            val canal = canais.openChannel(no.id, "/mostrador/apk").await()
+            val canal = canais.openChannel(no.id, caminho).await()
             withContext(Dispatchers.IO) {
                 canais.getOutputStream(canal).await().use { saida ->
-                    saida.write("${pacote.token}\n".toByteArray())
-                    pacote.apk.inputStream().use { it.copyTo(saida) }
+                    saida.write(comeco.toByteArray())
+                    arquivo.inputStream().use { it.copyTo(saida) }
                 }
             }
-            passo(Passo.INSTALAR)
+            mandou()
         } }
         val texto = checkNotNull(dados?.decodeToString()) {
             "O relógio não respondeu. Abra o app Molda nele e tente de novo."
         }
         Registro.anotar("o relógio respondeu $texto")
-        check(texto.startsWith("ok:")) { "O relógio recusou: ${texto.removePrefix("erro:")}" }
-        return texto.removePrefix("ok:")
+        return texto
     } catch (e: ChannelIOException) {
-        throw IOException("A conexão com o relógio caiu durante o envio (${pacote.apk.length() / 1024} KB, " +
+        throw IOException("A conexão com o relógio caiu durante o envio (${arquivo.length() / 1024} KB, " +
             "motivo ${e.closeReason}). Deixe o relógio perto, com a tela acesa, e tente de novo.", e)
     }
 }

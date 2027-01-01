@@ -17,7 +17,28 @@ import kotlinx.coroutines.runBlocking
 /** O celular manda o mostrador por um canal: a primeira linha é o token do validador, o resto é o APK. */
 class RecebedorService : WearableListenerService() {
     override fun onChannelOpened(canal: ChannelClient.Channel) {
-        if (canal.path == "/mostrador/apk") acordado(this) { receber(canal) }
+        when (canal.path) {
+            "/mostrador/apk" -> acordado(this) { receber(canal) }
+            "/mostrador/versao" -> acordado(this) { receberVersao(canal) }
+        }
+    }
+
+    /** O celular mandou uma versão nova deste app. */
+    private fun receberVersao(canal: ChannelClient.Channel) {
+        Registro.anotar("o celular vai mandar uma versão nova do app")
+        val canais = Wearable.getChannelClient(this)
+        val apk = File(cacheDir, "versao.apk")
+        try {
+            Tasks.await(canais.getInputStream(canal), 30, TimeUnit.SECONDS).use { copiar(it, apk) }
+            Registro.anotar("chegaram ${apk.length() / 1024} KB")
+            canais.close(canal)
+            check(apk.renameTo(versaoRecebida(this))) { "O relógio está sem espaço." }  // só inteiro ele vira a versão recebida
+            atualizar(this)
+        } catch (e: Exception) {
+            apk.delete()
+            Registro.anotar("receber a versão nova", e)
+            avisarCelular(this, "erro:${e.message}")
+        }
     }
 
     private fun receber(canal: ChannelClient.Channel) {

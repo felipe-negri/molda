@@ -118,7 +118,7 @@ fun TelaInicio(abrir: (Arte, String?, Boolean) -> Unit, montar: (Colecao?) -> Un
         repeat(10) { volta ->
             conectado = runCatching { relogio(contexto)?.displayName }.getOrNull()
             // o anúncio mais novo do relógio: quem não o tem está numa versão que vale atualizar
-            val atual = runCatching { relogio(contexto, "mostrador_acordado") }.getOrNull() != null
+            val atual = runCatching { relogio(contexto, ATUALIZA) }.getOrNull() != null
             falta = faltaNoRelogio(conectado != null, atual, volta >= 2 && temRelogioLigado(contexto))
             procurou = true
             if (!buscou && runCatching { relogio(contexto, "mostrador_indicadores") }.getOrNull() != null) {

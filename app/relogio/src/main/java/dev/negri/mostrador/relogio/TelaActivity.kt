@@ -24,12 +24,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import dev.negri.mostrador.Registro
 import java.io.File
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 class TelaActivity : ComponentActivity() {
@@ -47,6 +49,11 @@ private fun Tela(teste: String?, token: String) {
     val contexto = LocalContext.current
     val escopo = rememberCoroutineScope()
     var aviso by remember { mutableStateOf("Monte um mostrador no celular e toque em Enviar.") }
+    var nova by remember { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        nova = versaoRecebida(contexto).exists()
+        onPauseOrDispose { }
+    }
     var permitido by remember {
         mutableStateOf(contexto.checkSelfPermission(PERMISSAO_ATIVAR) == PackageManager.PERMISSION_GRANTED)
     }
@@ -78,6 +85,20 @@ private fun Tela(teste: String?, token: String) {
     ) {
         Text("Molda", color = Color(0xFFFFA45C), style = MaterialTheme.typography.titleMedium)
         Text(aviso, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodySmall)
+        if (versaoFalhou.value) {
+            Text("A atualização não deu certo. Mande de novo pelo celular.", textAlign = TextAlign.Center)
+        } else if (nova) {
+            Text("Chegou uma versão nova do Molda.", textAlign = TextAlign.Center)
+            Button(
+                onClick = {
+                    escopo.launch(Dispatchers.IO) {
+                        runCatching { atualizar(contexto) }.onFailure { Registro.anotar("atualizar o app", it) }
+                            .onFailure { aviso = "Falhou: ${it.message}" }
+                    }
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFA45C), contentColor = Color(0xFF0B0C10)),
+            ) { Text("Atualizar") }
+        }
         if (!permitido) {
             Button(
                 onClick = { pedir.launch(PERMISSAO_ATIVAR) },
